@@ -67,7 +67,12 @@ class Model:
     def complete(self, messages: list[dict]):
         """One model turn (no tools — sim/judge don't use them). Returns the message."""
         msgs = _with_cache(messages) if _is_anthropic(self.name) else messages
-        resp = litellm.completion(model=self.name, messages=msgs)
+        # no-log: the bench runs in-process with the agent, which may register a
+        # global LiteLLM telemetry callback (e.g. Langfuse). These calls carry the
+        # benchmark's secrets — the simulator's hidden persona state and the judge's
+        # rubric + gold answer — so they must NEVER be mirrored to the agent's
+        # telemetry. LiteLLM skips all logging for a call flagged no-log.
+        resp = litellm.completion(model=self.name, messages=msgs, **{"no-log": True})
         self._track(resp)
         return resp.choices[0].message
 

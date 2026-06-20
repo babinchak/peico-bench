@@ -18,10 +18,14 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
+import uuid
+import webbrowser
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from . import changeset as cs
+from . import report as report_mod
 from .checks import GradeContext, build_check
 from .config import settings
 from .environment import Environment
@@ -91,12 +95,12 @@ def _apply_setup(world, setup) -> None:
         con.close()
 
 
-def run_trial(task, make_agent, *, sim_model, judge_model, verbose=False) -> TrialResult:
+def run_trial(task, make_agent, *, sim_model, judge_model, session_id=None, verbose=False) -> TrialResult:
     world = World.from_seed()
     try:
         _apply_setup(world, task.setup)
         baseline = _snapshot(world)
-        env = Environment(world)
+        env = Environment(world, session_id=session_id)
 
         def on_event(role, text):
             if verbose:
@@ -127,6 +131,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sim-model", help="user-simulator model override")
     parser.add_argument("--judge-model", help="judge model override")
     parser.add_argument("--verbose", "-v", action="store_true", help="print the transcript")
+    parser.add_argument("--no-report", action="store_true", help="skip writing the HTML report")
+    parser.add_argument("--no-open", action="store_true", help="write the report but don't open a browser")
     args = parser.parse_args(argv)
 
     try:
@@ -145,14 +151,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"agent={args.agent}  sim={sim_model.name}  judge={judge_model.name}\n")
 
     results: list[TrialResult] = []
+    report_trials: list[dict] = []
     for i in range(args.trials):
         if args.verbose:
             print(f"{DIM}--- trial {i + 1}/{args.trials} ---{RESET}")
+        session_id = f"{task.task_id}-k{i + 1}-{uuid.uuid4().hex[:8]}"
         r = run_trial(
             task, make_agent, sim_model=sim_model,
-            judge_model=judge_model, verbose=args.verbose,
+            judge_model=judge_model, session_id=session_id, verbose=args.verbose,
         )
         results.append(r)
+        report_trials.append(_trial_report(i + 1, r))
         tag = f"{GREEN}PASS{RESET}" if r.passed else f"{RED}FAIL{RESET}"
         done = "completed" if r.rollout.completed else f"{RED}incomplete{RESET}"
         print(f"\nTrial {i + 1}: {tag}  ({r.rollout.turns} msgs, {done}, stop={r.rollout.stopped_reason})")
@@ -167,7 +176,49 @@ def main(argv: list[str] | None = None) -> int:
     print(f"=== {task.task_id}: pass^{args.trials} = {passed}/{args.trials} ===")
     print(f"{DIM}sim:   {sim_model.usage}{RESET}")
     print(f"{DIM}judge: {judge_model.usage}{RESET}")
+
+    if not args.no_report:
+        run = {
+            "task_id": task.task_id,
+            "persona_name": task.persona.name,
+            "agent_spec": args.agent,
+            "sim_model": sim_model.name,
+            "judge_model": judge_model.name,
+            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "passed_count": passed,
+            "trials": report_trials,
+        }
+        stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        out_path = Path("out") / "reports" / f"{task.task_id}-{stamp}.html"
+        report_mod.write_report(out_path, run)
+        print(f"{DIM}report: {out_path}{RESET}")
+        if not args.no_open:
+            webbrowser.open(out_path.resolve().as_uri())
+
     return 0 if passed == args.trials else 1
+
+
+def _trial_report(index: int, r: TrialResult) -> dict:
+    """Shape one trial's result for the HTML report."""
+    return {
+        "index": index,
+        "passed": r.passed,
+        "completed": r.rollout.completed,
+        "stopped_reason": r.rollout.stopped_reason,
+        "turns": r.rollout.turns,
+        "session_trace_url": r.rollout.session_trace_url,
+        "events": r.rollout.events,
+        "verdicts": [
+            {
+                "name": v.name,
+                "passed": v.passed,
+                "detail": v.detail,
+                "required": v.required,
+                "stochastic": v.stochastic,
+            }
+            for v in r.verdicts
+        ],
+    }
 
 
 if __name__ == "__main__":

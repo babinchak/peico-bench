@@ -58,13 +58,16 @@ Bench → Agent:
              "capabilities": ["query","write","rate","search_kb"] } }
 // -> agent
 { "message": "Hi, welcome to PEICO — how can I help today?",
+  "trace_url": null,                    // no model call on a fixed opener → no trace
   "trace": [/* opaque, optional, display-only */] }
 
 // turn
 { "session_id": "S1", "customer_message": "I want to update my email." }
 // -> agent
 { "message": "Sure — can I get your name or account number?",
-  "terminate": false, "trace": [/* optional */] }
+  "terminate": false,
+  "trace_url": "https://.../traces/<id>",  // optional: this turn's trace, agent-built
+  "trace": [/* optional */] }
 ```
 
 Agent → Bench-env (each scoped by `session_id`):
@@ -95,6 +98,35 @@ Agent → Bench-env (each scoped by `session_id`):
 Errors are **structured, not fatal** — the agent reads them and recovers (recovering
 from a structured rejection is part of the skill). An agent that crashes, times out,
 or never terminates fails the session.
+
+## Telemetry & trace links
+
+The bench's run report can deep-link each session and turn to the agent's own
+tracing backend (Langfuse, LangSmith, Phoenix, …) — **without the bench knowing
+which backend it is.** The mechanism is the shared `session_id`:
+
+- The bench mints `session_id` per session and exposes it on the environment
+  handle (`env.session_id`). The agent stamps it onto its telemetry as the trace's
+  *session* id, so all of a conversation's turns group together.
+- **Per-turn link:** the agent returns a fully-formed `trace_url` in each reply
+  (the agent owns its backend's URL shape and the turn's trace id, so it builds the
+  whole string). The bench just renders it.
+- **Whole-session link:** the agent MAY expose `session_trace_url() -> str | null`,
+  a link to the grouped-conversation view. The bench reads it if present.
+
+The bench never assembles a backend URL or imports a tracing SDK; it renders the
+strings the agent hands over. An uninstrumented agent returns `null` everywhere and
+the report simply omits links.
+
+An agent MAY also expose `close()`; the bench calls it at session `end` (lifecycle
+step 5). Use it to flush buffered telemetry so traces are delivered before the
+process can exit — the most common way to lose traces is forgetting to flush.
+
+**Integrity:** the bench's own model calls — the customer simulator (which holds the
+persona's hidden state) and the judge (which holds the rubric and gold answer) — are
+flagged so they are **never** captured by any global telemetry callback the agent
+registers in-process. Those secrets must not leak into the agent author's traces.
+(Out-of-process transports get this isolation for free.)
 
 ## Task definition (bench-side; never sent to the agent)
 
