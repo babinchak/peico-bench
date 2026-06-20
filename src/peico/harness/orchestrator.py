@@ -21,9 +21,10 @@ class Rollout:
     transcript: list      # list of (role, text): role in {"customer", "rep"}
     events: list          # list of {"role", "text", "trace_url"} — report-facing
     turns: int
-    stopped_reason: str    # "agent_terminated" | "customer_done" | "max_turns"
+    stopped_reason: str    # "agent_terminated" | "customer_done" | "max_turns" | "agent_error"
     completed: bool        # True only if the agent terminated voluntarily
     session_trace_url: str | None = None  # link to the whole-conversation trace, if any
+    error: str | None = None  # set if the agent raised; the rollout ends as a hard fail
 
 
 def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
@@ -37,30 +38,44 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
         if on_event:
             on_event(role, text)
 
-    # 1. The rep speaks first.
-    welcome = agent.welcome()
-    record("rep", welcome.message, welcome.trace_url)
-
     reason = "max_turns"
-    for _ in range(task.max_turns):
-        # The simulator reads the running transcript (role, text) only.
-        transcript = [(e["role"], e["text"]) for e in events]
+    error = None
+    # The agent is the system under test, so a raise from its own calls (after its
+    # own retries are exhausted) is a failed trial, not a crashed bench. We guard
+    # only agent.welcome()/agent.respond() and grade the trial as a hard fail.
+    # Bench-side calls (sim.say) stay uncaught — those are real bench bugs.
+    try:
+        # 1. The rep speaks first.
+        welcome = agent.welcome()
+    except Exception as exc:  # noqa: BLE001 — the SUT failing is a trial result
+        error = f"{type(exc).__name__}: {exc}"
+        reason = "agent_error"
+    else:
+        record("rep", welcome.message, welcome.trace_url)
+        for _ in range(task.max_turns):
+            # The simulator reads the running transcript (role, text) only.
+            transcript = [(e["role"], e["text"]) for e in events]
 
-        # 2a. The customer reacts to the latest rep message.
-        customer, customer_done = sim.say(transcript)
-        if customer:
-            record("customer", customer)
+            # 2a. The customer reacts to the latest rep message.
+            customer, customer_done = sim.say(transcript)
+            if customer:
+                record("customer", customer)
 
-        # 2b. The rep responds (and may terminate).
-        reply = agent.respond(customer)
-        record("rep", reply.message, reply.trace_url)
+            # 2b. The rep responds (and may terminate).
+            try:
+                reply = agent.respond(customer)
+            except Exception as exc:  # noqa: BLE001 — the SUT failing is a trial result
+                error = f"{type(exc).__name__}: {exc}"
+                reason = "agent_error"
+                break
+            record("rep", reply.message, reply.trace_url)
 
-        if reply.terminate:
-            reason = "agent_terminated"
-            break
-        if customer_done:
-            reason = "customer_done"
-            break
+            if reply.terminate:
+                reason = "agent_terminated"
+                break
+            if customer_done:
+                reason = "customer_done"
+                break
 
     transcript = [(e["role"], e["text"]) for e in events]
     session_trace_url = None
@@ -86,4 +101,5 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
         stopped_reason=reason,
         completed=(reason == "agent_terminated"),
         session_trace_url=session_trace_url,
+        error=error,
     )
