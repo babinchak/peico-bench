@@ -50,15 +50,25 @@ h1 { font-size: 22px; margin: 0 0 4px; }
 .check .dt { color: #9aa0a6; white-space: pre-wrap; }
 .tag { font-size: 11px; color: #9aa0a6; border: 1px solid #333a47; border-radius: 4px;
   padding: 0 5px; }
-.convo { padding: 8px 18px 16px; }
-.turn { padding: 8px 0; border-bottom: 1px solid #1c212b; }
-.turn:last-child { border-bottom: 0; }
-.turn .who { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
-  color: #9aa0a6; display: flex; gap: 8px; align-items: center; }
-.turn.rep .who { color: #7aa2f7; }
-.turn .who a { color: #7aa2f7; text-decoration: none; font-size: 11px; }
-.turn .who a:hover { text-decoration: underline; }
-.turn .text { white-space: pre-wrap; margin-top: 2px; }
+.err { margin: 0 18px 14px; padding: 10px 14px; background: #2a1416;
+  border: 1px solid #5a2326; border-radius: 8px; color: #ef8b8b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px;
+  white-space: pre-wrap; }
+.err b { color: #f3b0b0; }
+/* Transcript as a chat thread — you're looking at the rep's messaging app, so
+   the rep (agent) sits on the right and the customer on the left. */
+.convo { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; }
+.msg { display: flex; flex-direction: column; max-width: 78%; }
+.msg.rep { align-self: flex-end; align-items: flex-end; }
+.msg.cust { align-self: flex-start; align-items: flex-start; }
+.msg .who { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+  color: #9aa0a6; margin: 0 6px 3px; display: flex; gap: 8px; align-items: center; }
+.msg .who a { color: inherit; text-decoration: none; }
+.msg .who a:hover { text-decoration: underline; }
+.bubble { white-space: pre-wrap; padding: 9px 13px; border-radius: 18px;
+  word-wrap: break-word; }
+.msg.rep .bubble { background: #262b36; color: #e6e6e6; border-bottom-right-radius: 5px; }
+.msg.cust .bubble { background: #0b84ff; color: #fff; border-bottom-left-radius: 5px; }
 """
 
 
@@ -79,6 +89,7 @@ def _trial_block(t: dict) -> str:
         badge = '<span class="badge fail">FAIL</span>'
     comp = ("" if t["completed"]
             else '<span class="badge warn">incomplete</span>')
+    errored = ('<span class="badge fail">errored</span>' if t.get("error") else "")
 
     checks = []
     for v in t["verdicts"]:
@@ -96,11 +107,12 @@ def _trial_block(t: dict) -> str:
     turns = []
     for e in t["events"]:
         role = e["role"]
+        side = "rep" if role == "rep" else "cust"
         link = _trace_link(e.get("trace_url"), "trace") if role == "rep" else ""
         turns.append(
-            f'<div class="turn {_esc(role)}">'
+            f'<div class="msg {side}">'
             f'<div class="who">{_esc("rep" if role == "rep" else "customer")}{link}</div>'
-            f'<div class="text">{_esc(e["text"])}</div></div>'
+            f'<div class="bubble">{_esc(e["text"])}</div></div>'
         )
 
     session_link = ""
@@ -110,13 +122,18 @@ def _trial_block(t: dict) -> str:
             f'target="_blank" rel="noopener">full session trace ↗</a></span>'
         )
 
+    err_block = ""
+    if t.get("error"):
+        err_block = f'<div class="err"><b>agent raised:</b> {_esc(t["error"])}</div>'
+
     return (
         '<section class="trial"><header>'
-        f'{badge}{comp}<h2>Trial {t["index"]}</h2>'
+        f'{badge}{comp}{errored}<h2>Trial {t["index"]}</h2>'
         f'<span class="right" style="color:#9aa0a6">{t["turns"]} msgs · '
         f'stop={_esc(t["stopped_reason"])}</span>{session_link}'
         '</header>'
         f'<div class="checks">{"".join(checks)}</div>'
+        f'{err_block}'
         f'<div class="convo">{"".join(turns)}</div>'
         '</section>'
     )
