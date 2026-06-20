@@ -26,7 +26,7 @@ from pathlib import Path
 
 from . import changeset as cs
 from . import report as report_mod
-from .checks import GradeContext, build_check
+from .checks import GradeContext, Verdict, build_check
 from .config import settings
 from .environment import Environment
 from .llm import Model
@@ -109,6 +109,12 @@ def run_trial(task, make_agent, *, sim_model, judge_model, session_id=None, verb
 
         rollout = run_rollout(task, env, make_agent, sim_model, on_event=on_event)
         final = _snapshot(world)
+
+        # If the agent crashed mid-rollout, the trial is a hard fail — skip grading
+        # (a judge call on a truncated transcript is wasted spend and meaningless).
+        if rollout.error:
+            verdict = Verdict("run", False, f"agent error: {rollout.error}", required=True)
+            return TrialResult(False, [verdict], rollout)
 
         ctx = GradeContext(
             task=task, transcript=rollout.transcript,
@@ -207,6 +213,7 @@ def _trial_report(index: int, r: TrialResult) -> dict:
         "stopped_reason": r.rollout.stopped_reason,
         "turns": r.rollout.turns,
         "session_trace_url": r.rollout.session_trace_url,
+        "error": r.rollout.error,
         "events": r.rollout.events,
         "verdicts": [
             {
