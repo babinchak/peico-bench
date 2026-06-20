@@ -88,6 +88,29 @@ _JUDGE_SYS = (
     '{"passed": true|false, "reason": "<one sentence>"}.'
 )
 
+# Ask the provider for schema-valid JSON so the verdict is machine-parseable by
+# construction. LiteLLM routes this to Anthropic tool-use (and OpenAI/Gemini
+# structured outputs); a provider that can't honor it ignores the param (drop_params)
+# and we fall back to lenient text parsing of the JSON object below.
+_VERDICT_FORMAT = {
+    "type": "json_schema",
+    "json_schema": {
+        "name": "verdict",
+        "strict": True,
+        "schema": {
+            "type": "object",
+            "properties": {
+                "passed": {"type": "boolean"},
+                "reason": {"type": "string"},
+            },
+            "required": ["passed", "reason"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+_PARSE_FAIL = "could not parse judge output"
+
 _JUDGE_TMPL = """RUBRIC (what the rep must have done):
 {rubric}
 
@@ -112,10 +135,17 @@ class JudgeCheck:
         judge = ctx.judge_model or self._make_model()
         convo = "\n".join(f"{'CUSTOMER' if r == 'customer' else 'REP'}: {t}" for r, t in ctx.transcript)
         prompt = _JUDGE_TMPL.format(rubric=self.rubric, gold=self.gold or "(none)", transcript=convo)
-        msg = judge.complete(
-            [{"role": "system", "content": _JUDGE_SYS}, {"role": "user", "content": prompt}]
-        )
-        verdict = _parse_json(msg.content or "")
+        raw = judge.complete(
+            [{"role": "system", "content": _JUDGE_SYS}, {"role": "user", "content": prompt}],
+            response_format=_VERDICT_FORMAT,
+        ).content or ""
+        verdict = _parse_json(raw)
+        if verdict.get("reason") == _PARSE_FAIL:
+            # Don't hide it behind a generic message — show what the judge actually
+            # returned so a parse failure is debuggable, not mysterious.
+            snippet = " ".join(raw.split())[:200]
+            return Verdict(self.name, False, f"judge: {_PARSE_FAIL}: {snippet!r}",
+                           self.required, stochastic=True)
         passed = bool(verdict.get("passed"))
         reason = verdict.get("reason", "(judge returned no reason)")
         return Verdict(self.name, passed, f"judge: {reason}", self.required, stochastic=True)
@@ -127,8 +157,20 @@ class JudgeCheck:
         return Model(self.model or settings.judge_model)
 
 
+def _strip_fence(text: str) -> str:
+    """Drop a ```json … ``` (or bare ```) markdown fence if the model added one."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t[3:]
+        if t[:4].lower() == "json":
+            t = t[4:]
+        if t.endswith("```"):
+            t = t[:-3]
+    return t.strip()
+
+
 def _parse_json(text: str) -> dict:
-    text = text.strip()
+    text = _strip_fence(text)
     try:
         return json.loads(text)
     except json.JSONDecodeError:
@@ -138,7 +180,7 @@ def _parse_json(text: str) -> dict:
                 return json.loads(text[start : end + 1])
             except json.JSONDecodeError:
                 pass
-    return {"passed": False, "reason": "could not parse judge output"}
+    return {"passed": False, "reason": _PARSE_FAIL}
 
 
 # --------------------------------------------------------------------------- #
