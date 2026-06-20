@@ -19,37 +19,41 @@ from .simulator import UserSimulator
 @dataclass
 class Rollout:
     transcript: list      # list of (role, text): role in {"customer", "rep"}
+    events: list          # list of {"role", "text", "trace_url"} — report-facing
     turns: int
     stopped_reason: str    # "agent_terminated" | "customer_done" | "max_turns"
     completed: bool        # True only if the agent terminated voluntarily
+    session_trace_url: str | None = None  # link to the whole-conversation trace, if any
 
 
 def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
     agent = make_agent(env)
     sim = UserSimulator(sim_model, task.persona)
 
-    transcript: list = []
+    events: list = []
+
+    def record(role: str, text: str, trace_url: str | None = None):
+        events.append({"role": role, "text": text, "trace_url": trace_url})
+        if on_event:
+            on_event(role, text)
 
     # 1. The rep speaks first.
     welcome = agent.welcome()
-    transcript.append(("rep", welcome))
-    if on_event:
-        on_event("rep", welcome)
+    record("rep", welcome.message, welcome.trace_url)
 
     reason = "max_turns"
     for _ in range(task.max_turns):
+        # The simulator reads the running transcript (role, text) only.
+        transcript = [(e["role"], e["text"]) for e in events]
+
         # 2a. The customer reacts to the latest rep message.
         customer, customer_done = sim.say(transcript)
         if customer:
-            transcript.append(("customer", customer))
-            if on_event:
-                on_event("customer", customer)
+            record("customer", customer)
 
         # 2b. The rep responds (and may terminate).
         reply = agent.respond(customer)
-        transcript.append(("rep", reply.message))
-        if on_event:
-            on_event("rep", reply.message)
+        record("rep", reply.message, reply.trace_url)
 
         if reply.terminate:
             reason = "agent_terminated"
@@ -58,4 +62,28 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
             reason = "customer_done"
             break
 
-    return Rollout(transcript, len(transcript), reason, completed=(reason == "agent_terminated"))
+    transcript = [(e["role"], e["text"]) for e in events]
+    session_trace_url = None
+    getter = getattr(agent, "session_trace_url", None)
+    if callable(getter):
+        try:
+            session_trace_url = getter()
+        except Exception:  # noqa: BLE001 — telemetry must never break a rollout
+            session_trace_url = None
+
+    # Session end (doc 08 `end`): let the agent clean up / flush telemetry.
+    closer = getattr(agent, "close", None)
+    if callable(closer):
+        try:
+            closer()
+        except Exception:  # noqa: BLE001 — cleanup must never break a rollout
+            pass
+
+    return Rollout(
+        transcript=transcript,
+        events=events,
+        turns=len(events),
+        stopped_reason=reason,
+        completed=(reason == "agent_terminated"),
+        session_trace_url=session_trace_url,
+    )

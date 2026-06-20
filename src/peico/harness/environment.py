@@ -13,6 +13,11 @@ lives in the expected outcome, not the write path. Every call returns a plain
 JSON-serializable dict — successes and structured errors alike — so the agent can
 read an error and recover. Errors are never raised across this boundary.
 
+The handle also carries the bench-minted ``session_id`` — the correlation key the
+agent can stamp onto its own telemetry (e.g. a trace id) so the bench's report can
+deep-link each session/turn to whatever tracing backend the agent uses, without
+the bench knowing anything about that backend.
+
 Transport-agnostic by construction: locally the agent calls these methods
 directly (object injection); the same shapes go over HTTP later (doc 08).
 """
@@ -45,8 +50,10 @@ def _one_statement(sql: str) -> str | None:
 class Environment:
     """A session-scoped handle over one :class:`World`."""
 
-    def __init__(self, world, *, capabilities: tuple[str, ...] = ("query", "write", "rate", "search_kb")):
+    def __init__(self, world, *, session_id: str | None = None,
+                 capabilities: tuple[str, ...] = ("query", "write", "rate", "search_kb")):
         self.world = world
+        self.session_id = session_id
         self.capabilities = list(capabilities)
 
     @property

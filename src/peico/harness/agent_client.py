@@ -20,22 +20,34 @@ from .environment import Environment
 
 @dataclass
 class AgentReply:
-    """One rep turn: the message to the customer plus an optional terminate signal."""
+    """One rep turn: the message to the customer plus optional, display-only extras.
+
+    ``trace_url`` is a fully-formed link to *this turn's* trace in whatever backend
+    the agent uses (Langfuse, LangSmith, Phoenix, …). The agent builds the whole
+    URL; the bench only renders it in the run report. ``None`` means "no link"
+    (the agent isn't instrumented, or this turn had no model calls).
+    """
 
     message: str
     terminate: bool = False
+    trace_url: str | None = None
     trace: list | None = None  # opaque, optional, display-only
 
 
 @runtime_checkable
 class AgentClient(Protocol):
-    def welcome(self) -> str:
-        """Return the rep's opening message (the rep speaks first)."""
+    def welcome(self) -> AgentReply:
+        """Return the rep's opening turn (the rep speaks first)."""
         ...
 
     def respond(self, customer_message: str) -> AgentReply:
         """Handle one customer turn and return the rep's reply."""
         ...
+
+    # Optional: an agent MAY also expose ``session_trace_url() -> str | None``,
+    # a link to the whole-conversation view (e.g. a Langfuse Session) for the
+    # session bound at construction. The bench calls it via ``getattr`` if present
+    # and renders the link in the report; agents that don't trace can omit it.
 
 
 # A factory maps a session environment to a ready agent client.
