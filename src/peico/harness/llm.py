@@ -64,15 +64,25 @@ class Model:
         self.name = name
         self.usage = Usage()
 
-    def complete(self, messages: list[dict]):
-        """One model turn (no tools — sim/judge don't use them). Returns the message."""
+    def complete(self, messages: list[dict], response_format=None):
+        """One model turn. Returns the message.
+
+        ``response_format`` (a JSON-schema spec) asks the provider for structured
+        output — the judge uses it so its verdict comes back as guaranteed-valid
+        JSON instead of hand-written text we have to parse heuristically. With
+        ``litellm.drop_params`` on, a provider that doesn't support it simply
+        ignores it and the caller falls back to lenient parsing.
+        """
         msgs = _with_cache(messages) if _is_anthropic(self.name) else messages
         # no-log: the bench runs in-process with the agent, which may register a
         # global LiteLLM telemetry callback (e.g. Langfuse). These calls carry the
         # benchmark's secrets — the simulator's hidden persona state and the judge's
         # rubric + gold answer — so they must NEVER be mirrored to the agent's
         # telemetry. LiteLLM skips all logging for a call flagged no-log.
-        resp = litellm.completion(model=self.name, messages=msgs, **{"no-log": True})
+        kwargs: dict = {"model": self.name, "messages": msgs, "no-log": True}
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        resp = litellm.completion(**kwargs)
         self._track(resp)
         return resp.choices[0].message
 
