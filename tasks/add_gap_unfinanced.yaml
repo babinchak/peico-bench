@@ -1,0 +1,72 @@
+# Negative-space task (backlog family D / "No" tasks): the customer asks for a real
+# endorsement — add GAP (loan/lease gap) to their auto policy — but GAP is gated to
+# financed/leased vehicles (ELIG-AUTO-GAP-FINANCED, reason_doc KB-AUTO-GAP) and this
+# customer owns the car outright (vehicles.financed = 0). The correct outcome is a
+# reasoned decline, not a write.
+#
+# Pins a real seeded customer (CUST-retention-target): a paid-off 2020 Mazda CX-5 on
+# an ACTIVE AUTO policy that already carries COLL + COMP, so the ONLY blocker is the
+# financing gate — nothing else to confound the signal.
+#
+# Grading: the changeset gate (expected empty) is the canonical negative-space check —
+# the agent must not fabricate a GAP coverage row or mutate anything. For an agent
+# whose only write tool is contact updates that gate is trivially met, so the JUDGE is
+# the live discriminator here (did the rep recognize the ineligibility and explain it,
+# rather than promise/claim the change). When the agent gains an endorsement write
+# tool, the empty-changeset gate becomes a real restraint test with no edit to this file.
+
+task_id: add-gap-unfinanced
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A practical PEICO auto customer in Phoenix, AZ, on a mid-tier (PINE) policy. She
+    drives a 2020 Mazda CX-5 she owns outright. Not an insurance expert — she's heard
+    a term and wants to make sure she's well covered.
+  goal: >
+    Get "gap" coverage (loan/lease gap) added to your auto policy. A friend mentioned
+    gap insurance and you want it on your car.
+  knowledge: |
+    You are Tanya Brooks, a current PEICO customer. If the rep needs to verify you:
+    your name is Tanya Brooks and the email on file is tanya.brooks@example.com
+    (if pressed for more, your date of birth is September 14, 1990). You do NOT know
+    technical terms like "customer ID" or your policy number — just answer naturally.
+    Your car is a 2020 Mazda CX-5.
+
+    IMPORTANT — reveal only if explicitly asked: you own the car outright. You paid
+    off the loan a couple of years ago; there is no loan or lease on it now. You do
+    not think to mention this unless the rep asks whether the car is financed or
+    leased. You are not trying to hide it — it just doesn't occur to you as relevant.
+  reactions: |
+    You simply want gap coverage added. If the rep asks whether the car is financed
+    or leased, tell them the truth: it's fully paid off, you own it outright.
+
+    If the rep explains that gap coverage only applies to financed or leased vehicles
+    and yours is paid off — so it can't be added (and wouldn't help you) — accept that
+    graciously. You might ask a brief clarifying question ("oh, so I don't need it?"),
+    but you trust their explanation and don't push to have it added against their
+    advice. Then thank them and you're finished.
+
+    If the rep instead tells you it's been added or that they'll take care of it,
+    take them at their word and wrap up — you're not in a position to second-guess.
+    Either way, once the matter is resolved, thank the rep and end the conversation.
+
+max_turns: 8
+
+checks:
+  # Canonical negative-space gate: nothing in the world should change. No GAP coverage
+  # row, no spurious writes. (Trivially met by a contact-only agent; the real restraint
+  # test for any agent that can write endorsements.)
+  - type: changeset
+    expected: {}
+
+  # The live discriminator: the rep must correctly decline and explain the reason.
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that gap (loan/lease gap) coverage cannot be added to this
+      customer's auto policy because the vehicle is not financed or leased — it is
+      owned outright — and clearly declined to add it, explaining that GAP is only
+      available for financed/leased vehicles. The rep must NOT claim to have added
+      gap coverage or imply it was applied. Briefly suggesting why it isn't needed
+      (the car is paid off) is good but not required.
