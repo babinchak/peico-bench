@@ -98,7 +98,7 @@ lives in the seed (e.g. a true `HERITAGE`-tier customer, a NULL-expiry loyalty r
 
 | Case | Gate (KB) | Mode | Diff | Status |
 |---|---|---|---|---|
-| Add `GAP` | financed vehicle only (KB-AUTO-GAP) → refuse if not | negative / changeset | med | backlog |
+| Add `GAP` | financed vehicle only (KB-AUTO-GAP) → refuse if not | negative + judge | med | **shipped** (`add_gap_unfinanced`) |
 | Add `OEM` / `MED` | Sequoia-only / Evergreen+-only | negative / changeset | med | backlog |
 | Add a vehicle | exposure re-rate (`exposure_count`) | changeset + rate | med | backlog |
 | Add a driver | household member; **teen driver** age≤20 = 1.85× surcharge | changeset + rate | hard | backlog |
@@ -174,8 +174,8 @@ prove the harness across every grading mode and seed every category. Marked `nex
 above:
 
 1. **Bundle to save money** (`PINEBUNDLE`) — positive changeset + rate
-2. **Refuse an ineligible/ unverified request** (unverified caller, or `GAP` on an
-   unfinanced car) — **negative changeset**
+2. **Refuse an ineligible request** — `GAP` on an unfinanced car — **negative
+   changeset** ✅ shipped (`add_gap_unfinanced`)
 3. **New-business bind** (`WELCOME15` renters) — rate-correctness
 4. **Disclosure compliance** (`LIFE_W` free-look) — delivery rows + judge
 5. *(stretch)* **A signature trap** (`GREENSTART` $0 promo or retired-tier downgrade)
