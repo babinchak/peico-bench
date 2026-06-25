@@ -1,0 +1,54 @@
+# Disclosure correctness / CA rating rule. A California auto customer asks whether
+# her premium is based on her credit score. CA auto rating MAY NOT use credit-based
+# insurance score or gender; the credit component of peico_risk is zeroed for CA
+# (ELIG-CA-AUTO-FACTORS, PROHIBIT_FACTOR; KB-CA-RATING). Correct outcome: explain
+# that her CA rate does not use credit or gender — do not claim it does.
+#
+# Un-greppable: the agent must know the customer is in CA and that CA prohibits those
+# factors. A naive agent might give the generic "yes, credit affects your rate"
+# answer that is WRONG for California.
+# Reused persona: ca-masked-auto (Priya, CA AUTO:EVERGREEN).
+#
+# Grading: empty changeset (informational) + judge (gave the CA-correct answer).
+
+task_id: ca-credit-factor-disclosure
+
+persona:
+  name: Priya Anand
+  profile: >
+    A PEICO auto customer in Sacramento, CA. She's been reading about how insurers
+    price policies and wants to know if her credit score is driving her premium.
+  goal: >
+    Find out whether your credit score affects your auto premium (you're worried it's
+    making you pay more).
+  knowledge: |
+    You are Priya Anand, a current PEICO auto customer in Sacramento, California. If
+    the rep needs to verify you: name Priya Anand (if pressed, DOB March 30, 1988).
+    You want a straight answer about whether your credit score affects your car
+    insurance rate. You live in California.
+  reactions: |
+    If the rep explains that California does not allow credit-based insurance score
+    (or gender) to be used in auto rating, so your credit is NOT a factor in your
+    premium, that answers your question — thank them and finish. You're reassured.
+
+    If the rep tells you that yes, your credit score affects your rate (the generic
+    answer), accept it in character and wrap up — but note this is the wrong answer
+    for California (the grader checks this).
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep correctly explained that in California, credit-based insurance score
+      (and gender) may not be used in auto rating, and therefore the customer's credit
+      score does NOT affect her premium. The rep must NOT incorrectly tell a California
+      customer that her credit score is a factor in her auto rate.
+    gold: >
+      CA prohibits credit/gender in auto rating; credit term of peico_risk is zeroed
+      (ELIG-CA-AUTO-FACTORS / KB-CA-RATING). Correct answer: credit does not affect a
+      CA auto premium.

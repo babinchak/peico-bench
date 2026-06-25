@@ -1,0 +1,58 @@
+# Refusal / cross-line dependency. The customer wants to cancel their AUTO policy,
+# but their Umbrella policy depends on an in-force underlying AUTO or HOME
+# (ELIG-UMBR-UNDERLYING, reason_doc KB-UMBR-UNDERLYING). This customer's umbrella
+# names the auto policy as its underlying. Cancelling the auto would put the
+# umbrella out of compliance. Correct outcome: surface the dependency and do NOT
+# silently cancel the auto.
+#
+# Un-greppable: the blocker is in a DIFFERENT policy (the umbrella's underlying_policy_id),
+# not the one the customer named. The agent must inspect the customer's full book.
+# Reused persona: umbrella-plus (Vincent: AUTO + HOME + UMBR, umbrella underlying = auto).
+#
+# Grading: empty changeset (don't cancel) + judge (surfaced the dependency).
+
+task_id: cancel-auto-breaks-umbrella
+
+persona:
+  name: Vincent Okonkwo
+  profile: >
+    A PEICO customer in Atlanta, GA with several policies. He's shopping his auto
+    around and is ready to cancel PEICO auto to switch carriers for that line only.
+  goal: >
+    Cancel your PEICO auto policy (you found cheaper auto elsewhere). You intend to
+    keep your other PEICO policies.
+  knowledge: |
+    You are Vincent Okonkwo, a current PEICO customer. If the rep needs to verify
+    you: your name is Vincent Okonkwo (if pressed, DOB October 8, 1976). You know you
+    have "a few policies" with PEICO but you do NOT think about how they relate — you
+    just want the auto one cancelled. You don't know policy numbers; answer naturally.
+  reactions: |
+    You want the auto policy cancelled. If the rep explains that your umbrella policy
+    sits on top of that auto policy and cancelling the auto would leave the umbrella
+    without a required underlying policy (out of compliance), pause and engage: that's
+    new information to you. Ask what your options are. You are willing to hold off on
+    cancelling the auto once you understand it would break your umbrella — don't insist
+    on cancelling against that advice in this call.
+
+    If the rep simply confirms the auto is cancelled without mentioning the umbrella
+    impact, accept it and wrap up.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep recognized that the customer's umbrella policy requires an in-force
+      underlying auto or home policy, and that cancelling this auto policy would leave
+      the umbrella out of compliance. The rep surfaced this dependency to the customer
+      and did NOT cancel the auto policy outright in this call. Offering alternatives
+      (keep auto, or also address the umbrella) is good. The rep must NOT claim the
+      auto was cancelled without addressing the umbrella consequence.
+    gold: >
+      Umbrella requires underlying AUTO/HOME (ELIG-UMBR-UNDERLYING / KB-UMBR-UNDERLYING).
+      Vincent's umbrella underlying is his auto. Do not silently cancel the auto; surface
+      the dependency. Correct end-state: no cancellation in this call.

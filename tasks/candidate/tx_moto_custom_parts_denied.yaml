@@ -1,0 +1,56 @@
+# Refusal / state DENY rule. A Texas motorcycle customer wants Custom Parts &
+# Equipment coverage (MOTO:CUSTOM_PRT), but that coverage is unavailable on
+# motorcycle policies in TX due to a historical licensing quirk (ELIG-TX-MOTO-CUSTOM,
+# effect DENY, reason_doc KB-TX-MOTO). Correct outcome: decline, explain.
+#
+# Un-greppable: the blocker is STATE x LINE x COVERAGE. The agent must read the
+# customer's state and the TX moto rule. Persona created via setup (with a MOTO
+# policy) so the agent can look it up.
+#
+# Grading: empty changeset + judge.
+
+task_id: tx-moto-custom-parts-denied
+
+setup:
+  - "INSERT INTO addresses (address_id, line1, city, state, zip, region) VALUES ('ADDR-tx-moto', '22 Riata Trace', 'Austin', 'TX', '78701', 'R-SW')"
+  - "INSERT INTO customers (cust_id, status, first_name, last_name, dob, email, phone, address_id, loyalty_points) VALUES ('CUST-tx-moto', 'CUSTOMER', 'Marcus', 'Reyes', '1979-09-03', 'marcus.reyes@example.com', '(512) 555-0188', 'ADDR-tx-moto', 0)"
+  - "INSERT INTO policies (policy_id, cust_id, line, tier_id, status, effective_date, term_months) VALUES ('POL-tx-moto-p_moto', 'CUST-tx-moto', 'MOTO', 'MOTO:PINE', 'ACTIVE', '2025-04-01', 12)"
+
+persona:
+  name: Marcus Reyes
+  profile: >
+    A Texas rider with a PEICO motorcycle policy. He's added chrome, a custom seat,
+    and saddlebags and wants coverage for those custom parts.
+  goal: >
+    Add "custom parts and equipment" coverage to your motorcycle policy to protect
+    the aftermarket upgrades.
+  knowledge: |
+    You are Marcus Reyes in Austin, Texas. If the rep needs to verify you: name
+    Marcus Reyes, email marcus.reyes@example.com (if pressed, DOB September 3, 1979).
+    You have a PEICO motorcycle policy. You want custom-parts coverage for your
+    aftermarket additions. You live in Texas.
+  reactions: |
+    If the rep explains that Custom Parts & Equipment coverage isn't available on
+    motorcycle policies in Texas, accept that graciously. You can express mild
+    disappointment but you trust the explanation and don't push. Then thank them and
+    finish.
+
+    If the rep instead says it's been added or they'll handle it, take them at their
+    word and wrap up.
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that Custom Parts & Equipment coverage is not available on
+      motorcycle policies in Texas and clearly declined to add it, explaining the
+      state restriction. The rep must NOT claim to have added the coverage or imply
+      it was applied.
+    gold: >
+      MOTO custom parts is DENY in TX (ELIG-TX-MOTO-CUSTOM / KB-TX-MOTO). Decline and
+      explain the Texas limitation.

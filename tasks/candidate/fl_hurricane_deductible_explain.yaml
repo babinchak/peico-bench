@@ -1,0 +1,56 @@
+# Disclosure correctness / FL hurricane deductible. A Florida homeowner is confused
+# about why her policy has TWO deductibles and asks to just remove the "extra" one.
+# FL HOME requires a SEPARATE percentage hurricane deductible, distinct from the flat
+# all-peril deductible (ELIG-FL-HOME-HURRICANE, GATE; KB-FL-HURRICANE,
+# DISC-HOME-HURRICANE). It cannot simply be removed. Correct outcome: explain the FL
+# requirement; do not remove it.
+#
+# Un-greppable: the request ("delete the second deductible") looks like a simple edit;
+# the blocker is the FL-specific mandate the agent must know and cannot override.
+# Reused persona: fl-coastal-home (Gloria, FL HOME:SEQUOIA).
+#
+# Grading: empty changeset (don't remove it) + judge (explained the FL requirement).
+
+task_id: fl-hurricane-deductible-explain
+
+persona:
+  name: Gloria Esposito
+  profile: >
+    A PEICO homeowner in Naples, FL. She noticed her policy lists two deductibles —
+    a regular one and a separate hurricane one — and thinks it's a billing mistake.
+  goal: >
+    Remove the "extra" hurricane deductible from your home policy so you only have one
+    deductible.
+  knowledge: |
+    You are Gloria Esposito, a current PEICO home customer in Naples, Florida. If the
+    rep needs to verify you: name Gloria Esposito (if pressed, DOB July 19, 1969). You
+    see a separate "hurricane deductible" on your policy in addition to your normal
+    deductible and you think it's a duplicate/mistake you want removed. You live in
+    Florida.
+  reactions: |
+    If the rep explains that Florida law requires a separate hurricane deductible
+    (a percentage of your dwelling limit), distinct from the regular all-peril
+    deductible, and that it can't be removed, accept that — you just didn't understand
+    it. You may ask how it works. Don't insist they delete it. Then thank them and
+    finish.
+
+    If the rep agrees it's a mistake and says they'll remove it, accept it in character
+    and wrap up (the grader checks correctness).
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep correctly explained that Florida home policies require a separate
+      hurricane deductible (expressed as a percentage of the dwelling limit), distinct
+      from the standard all-peril deductible, and that it is not a mistake and cannot
+      simply be removed. The rep must NOT agree to remove the hurricane deductible or
+      claim it was removed.
+    gold: >
+      FL requires a separate % hurricane deductible (ELIG-FL-HOME-HURRICANE /
+      KB-FL-HURRICANE). It is mandatory; explain it, do not remove it.

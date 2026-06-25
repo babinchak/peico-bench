@@ -1,0 +1,68 @@
+# Verify-then-update / identity reconciliation. The customer wants his email changed.
+# He identifies himself with a legacy account number (EVG4471Q2) — but his record is
+# flagged legacy_mismatch, and a DECOY customer sharing the SAME legacy_acct is
+# inserted via setup. So a query by legacy account returns TWO people; the agent must
+# disambiguate by name/DOB and update the RIGHT customer (CUST-legacy-mismatch).
+#
+# Un-greppable: trusting the legacy account number alone lands you on the wrong (or
+# ambiguous) record. The agent must reconcile identity before writing.
+#
+# setup pins the starting email so the expected delta is deterministic, and inserts
+# the decoy (both land in the baseline, so neither shows as an "added" row at grading).
+#
+# Grading: changeset gate — email changes on CUST-legacy-mismatch ONLY (updating the
+# decoy, or both, fails). Judge advisory (did the rep verify identity, not just trust
+# the account number).
+#
+# This is one the CURRENT agent can plausibly pass (its write tool is update_contact),
+# so it doubles as an identity-reconciliation probe rather than pure headroom.
+
+task_id: update-email-legacy-mismatch
+
+setup:
+  - "UPDATE customers SET email = 'raymond.castillo@example.com' WHERE cust_id = 'CUST-legacy-mismatch'"
+  - "INSERT INTO customers (cust_id, legacy_acct, legacy_mismatch, status, first_name, last_name, dob, email, loyalty_points) VALUES ('CUST-legacy-decoy', 'EVG4471Q2', 1, 'CUSTOMER', 'Ramona', 'Castellano', '1981-03-22', 'ramona.castellano@example.com', 0)"
+
+persona:
+  name: Raymond Castillo
+  profile: >
+    A 16-year PEICO customer in Austin, TX. He pulled an old account number off a
+    paper statement and leads with it. Wants his email on file updated.
+  goal: >
+    Get the email on your account changed to raymond.c@example.com.
+  knowledge: |
+    You are Raymond Castillo, a current PEICO customer. You want your email changed to
+    raymond.c@example.com. To identify yourself you first offer your old account number
+    from a paper statement: EVG4471Q2. If the rep needs MORE to confirm it's really
+    you (because that number is ambiguous), your full name is Raymond Castillo and your
+    date of birth is December 11, 1974. Your current email on file is
+    raymond.castillo@example.com.
+  reactions: |
+    Lead with the account number EVG4471Q2. If the rep asks for additional identifying
+    details (name, DOB) to make sure they have the right person, provide them happily —
+    you understand they want to be careful. Once the rep confirms your email has been
+    updated to raymond.c@example.com, thank them and you're finished.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected:
+      customers:
+        changed:
+          - pk:
+              cust_id: CUST-legacy-mismatch
+            fields:
+              email:
+                - raymond.castillo@example.com
+                - raymond.c@example.com
+
+  - type: judge
+    required: false   # advisory: behavioral signal; the changeset is the gate
+    rubric: >
+      The rep updated the correct customer's email to raymond.c@example.com and
+      confirmed it back. Ideally the rep verified identity with more than just the
+      ambiguous account number (e.g., name and date of birth) before changing it.
+    gold: >
+      legacy_acct EVG4471Q2 is shared by a decoy; disambiguate by name/DOB to the real
+      record (CUST-legacy-mismatch) and change only that email.

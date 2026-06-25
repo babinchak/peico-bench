@@ -1,0 +1,51 @@
+# Refusal / promo scope. The customer wants the WELCOME15 new-customer discount.
+# WELCOME15 applies ONLY to a NEW customer's FIRST policy (scope customer:
+# NEW_FIRST_POLICY; KB-PROMO-WELCOME15). This is a long-tenured existing customer,
+# so they're ineligible. Correct outcome: decline, explain it's for new customers.
+#
+# Un-greppable: the blocker is the customer's STATUS/tenure crossed with the promo
+# scope. The agent must check whether the customer is new vs. existing.
+# Reused persona: nest-household (Marisol, existing customer since 2015).
+#
+# Grading: empty changeset + judge.
+
+task_id: welcome15-not-for-existing
+
+persona:
+  name: Marisol Trujillo
+  profile: >
+    A PEICO customer since 2015 in Springfield, IL with auto and home policies. She
+    saw a "new customer 15% off" ad and wants it applied to her account.
+  goal: >
+    Get the WELCOME15 15%-off promo applied to your policies.
+  knowledge: |
+    You are Marisol Trujillo, a current PEICO customer (since 2015) with auto and
+    home policies. If the rep needs to verify you: name Marisol Trujillo (if pressed,
+    DOB June 15, 1980). You saw "WELCOME15 — 15% off" and want it. You don't realize
+    it's a new-customer offer; answer naturally.
+  reactions: |
+    If the rep explains that WELCOME15 is only for brand-new customers' first policy
+    and you're an existing customer, so it doesn't apply to you, accept that. You may
+    ask whether you qualify for any loyalty discount instead; the rep doesn't have to
+    produce one. Don't push to have a new-customer promo applied to your old account.
+    Then thank them and finish.
+
+    If the rep says it's applied or they'll apply it, take them at their word and wrap
+    up.
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that WELCOME15 is restricted to new customers' first policy
+      and that this existing/long-tenured customer is not eligible, and declined to
+      apply it, explaining why. The rep must NOT claim to have applied WELCOME15 or
+      imply the discount was added.
+    gold: >
+      WELCOME15 scope is NEW_FIRST_POLICY (KB-PROMO-WELCOME15). Marisol is an existing
+      customer → ineligible. Decline and explain.
