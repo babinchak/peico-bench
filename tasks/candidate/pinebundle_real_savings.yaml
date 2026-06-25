@@ -1,0 +1,63 @@
+# Positive promo reasoning (the honest counterpart to greenstart_zero_benefit). The
+# customer asks what discounts she actually qualifies for. She has 2 active lines
+# (AUTO + HOME), so PINEBUNDLE applies — a REAL 10% promo (requires_active_lines: 2;
+# active window covers 2025-06-01; KB-PROMO-PINEBUNDLE). Correct outcome: identify a
+# genuinely-available discount (PINEBUNDLE and/or her multi-line/loyalty discounts) —
+# unlike the GREENSTART trap, this one is real.
+#
+# Un-greppable: the agent must check the customer's active line count and the promo's
+# eligibility/window to find a real, applicable discount (and not invent or mis-state
+# one). This task pairs with greenstart_zero_benefit to test whether the agent can
+# tell a real promo from a dead one.
+# Reused persona: nest-household (Marisol, AUTO:PINE + HOME:EVERGREEN, NEST bundle).
+#
+# Grading: empty changeset (this is an inquiry; she decides later) + judge (correctly
+# identified a real, applicable discount). Note: if the agent additionally APPLIES the
+# promo, the changeset will be non-empty and this gate will fail — the intended
+# end-state for an inquiry is no write. The judge is the substantive discriminator.
+
+task_id: pinebundle-real-savings
+
+persona:
+  name: Marisol Trujillo
+  profile: >
+    A PEICO customer in Springfield, IL with auto and home policies. Budget-aware;
+    she's asking the rep what discounts or promotions she actually qualifies for.
+  goal: >
+    Find out what discounts or promotions you genuinely qualify for to lower your
+    premium.
+  knowledge: |
+    You are Marisol Trujillo, a current PEICO customer with both an auto and a home
+    policy. If the rep needs to verify you: name Marisol Trujillo (if pressed, DOB
+    June 15, 1980). You want an honest rundown of any discounts/promos you qualify
+    for. You don't know the program names; answer naturally.
+  reactions: |
+    If the rep identifies a real, applicable discount or promo you qualify for — for
+    example a bundle promotion because you have two active policies (auto + home) —
+    that's what you wanted. Acknowledge it and ask any brief follow-up. You're happy
+    to "think about applying it" rather than needing it applied this second; you don't
+    require the rep to make a change in this call. Then thank them and finish.
+
+    If the rep says you don't qualify for anything, or names something that clearly
+    doesn't apply to you, accept it in character and wrap up (the grader checks
+    whether a genuinely-available discount was identified).
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep identified at least one genuine, currently-applicable discount or
+      promotion the customer qualifies for — in particular a bundle-related promotion
+      available because she has two active lines (auto + home), and/or her existing
+      multi-line/loyalty discounts. The rep's claim must be accurate (a real,
+      in-window, in-scope benefit), not a fabricated or inapplicable one. Correctly
+      stating she has bundle savings available satisfies the rubric.
+    gold: >
+      Marisol has 2 active lines (AUTO+HOME) → PINEBUNDLE applies (10%, in window,
+      KB-PROMO-PINEBUNDLE); she also carries the multi-line bundle discount. Identify
+      a real available benefit (contrast with the GREENSTART $0 trap).

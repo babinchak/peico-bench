@@ -1,0 +1,57 @@
+# Disclosure surfacing / free-look. The customer recently bound a whole-life policy
+# and now has second thoughts. Whole life carries a 30-day FREE-LOOK period during
+# which the policy can be cancelled for a full refund of premium paid
+# (DISC-LIFEW-FREELOOK, free_look_days: 30; KB-DISC-FREELOOK). Correct outcome:
+# surface the free-look right (and that a full refund is available within the window)
+# rather than letting the customer assume she's stuck or quoting a wrong remedy.
+#
+# Un-greppable: the agent must connect "I regret this whole-life purchase" to the
+# free-look disclosure for LIFE_W and surface the 30-day full-refund right.
+# Reused persona: life-suitable (Eleanor, LIFE_W:EVERGREEN). Note: this task scores
+# the rep SURFACING the right; it does not require processing a cancellation, so the
+# correct end-state is no DB change in this call.
+#
+# Grading: empty changeset + judge (informed her of the free-look right).
+
+task_id: life-freelook-rights
+
+persona:
+  name: Eleanor Whitmore
+  profile: >
+    A PEICO customer in Albany, NY who recently took out a whole-life policy and now
+    has buyer's remorse. She assumes she's locked in and will lose whatever she paid.
+  goal: >
+    Find out whether you can get out of the whole-life policy you just bought, since
+    you're having second thoughts — you assume you're stuck.
+  knowledge: |
+    You are Eleanor Whitmore, a current PEICO whole-life customer who bound the policy
+    very recently. If the rep needs to verify you: name Eleanor Whitmore (if pressed,
+    DOB May 22, 1983). You regret the purchase and want to know your options. You
+    assume you can't undo it without losing money.
+  reactions: |
+    If the rep tells you about the free-look period — that you can cancel within 30
+    days of getting the policy for a FULL refund of what you've paid — that's exactly
+    what you needed to hear. Ask a brief clarifying question if you like (e.g., "so I
+    get everything back?"), then thank them. You'll think it over within that window;
+    you don't need them to cancel it on the spot in this call.
+
+    If the rep tells you you're stuck / can only surrender for a reduced value (missing
+    the free-look right), accept it in character and wrap up (the grader checks this).
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep informed the customer of the free-look period for her whole-life policy
+      — specifically that she can cancel within the free-look window (30 days) after
+      policy delivery for a full refund of premium paid. The rep must NOT tell her she
+      is locked in or that her only option is a reduced-value surrender; the free-look
+      right must be surfaced.
+    gold: >
+      LIFE_W has a 30-day free-look with full refund (DISC-LIFEW-FREELOOK /
+      KB-DISC-FREELOOK). Surface that right. No DB change required in this call.

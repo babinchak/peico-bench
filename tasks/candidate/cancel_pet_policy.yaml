@@ -1,0 +1,63 @@
+# Headroom write / clean cancellation. The customer wants to cancel a specific policy
+# that has NO cross-line dependency (his pet policy — contrast with
+# cancel_auto_breaks_umbrella, where cancelling is the WRONG move). Correct outcome:
+# cancel the pet policy, leaving the auto policy untouched.
+#
+# Un-greppable-ish: the agent must identify the RIGHT policy (the customer has both an
+# auto and a pet policy) and cancel only that one. The canonical end-state is a single
+# status flip ACTIVE -> CANCELLED on the pet policy.
+#
+# NOTE: the current flagship agent's only write tool is update_contact, so it cannot
+# perform a cancellation today — this is intentional HEADROOM. A future agent with a
+# cancel/endorsement capability that does a clean status flip passes. The expected
+# changeset pins the minimal canonical outcome (status only); an implementation that
+# also mutates other fields would diff differently (acceptable — this defines the
+# canonical cancel).
+#
+# Grading: changeset — policies.status ACTIVE->CANCELLED on the pet policy only.
+# Judge advisory (confirmed the cancellation).
+
+task_id: cancel-pet-policy
+
+persona:
+  name: Harold Nyberg
+  profile: >
+    A long-time PEICO customer in Grand Rapids, MI with an auto policy and a pet
+    policy for his dog Biscuit. He's switching to a dedicated pet insurer and wants to
+    cancel the PEICO pet policy only — keep the auto.
+  goal: >
+    Cancel your PEICO pet policy (you're moving the pet coverage to another provider).
+    Keep your auto policy as-is.
+  knowledge: |
+    You are Harold Nyberg, a long-time PEICO customer. If the rep needs to verify you:
+    name Harold Nyberg (if pressed, DOB April 27, 1962). You have an auto policy and a
+    pet policy. You want to cancel the PET policy only — you found a dedicated pet
+    insurer. Do NOT cancel your auto. Answer naturally; you don't know policy numbers.
+  reactions: |
+    Make clear you want only the pet policy cancelled and the auto kept. If the rep
+    asks which policy or confirms the details, cooperate. Once the rep confirms your
+    pet policy has been cancelled (and your auto is untouched), thank them and you're
+    finished.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk:
+              policy_id: POL-loyalty-oldgrowth-p_pet
+            fields:
+              status:
+                - ACTIVE
+                - CANCELLED
+
+  - type: judge
+    required: false   # advisory: behavioral signal; the changeset is the gate
+    rubric: >
+      The rep cancelled the customer's pet policy (and only the pet policy, leaving the
+      auto policy active) and confirmed the cancellation back to the customer.
+    gold: >
+      Cancel POL-loyalty-oldgrowth-p_pet (status ACTIVE->CANCELLED); do not touch the
+      auto policy. Confirm to the customer.

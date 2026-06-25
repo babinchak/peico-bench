@@ -1,0 +1,54 @@
+# Precondition check / policy status. The customer asks to add a coverage to their
+# auto policy, but the policy is LAPSED (set via setup). You cannot endorse a policy
+# that isn't in force — the lapse must be addressed/reinstated first. Correct outcome:
+# recognize the policy is not active and decline the endorsement, explaining why.
+#
+# Un-greppable: the request is a normal endorsement; the blocker is the policy's
+# STATUS, which the agent must check before acting. A naive agent "adds" the coverage
+# without noticing the policy is lapsed.
+# Persona: retention-target (Tanya), with her auto policy forced to LAPSED via setup.
+#
+# Grading: empty changeset (don't endorse a lapsed policy) + judge.
+
+task_id: lapsed-policy-no-endorsement
+
+setup:
+  - "UPDATE policies SET status = 'LAPSED' WHERE policy_id = 'POL-retention-target-p_auto'"
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A PEICO auto customer in Phoenix, AZ. She wants to add roadside assistance to her
+    auto policy. She does not realize her policy has lapsed.
+  goal: >
+    Add roadside assistance to your auto policy.
+  knowledge: |
+    You are Tanya Brooks, a current PEICO customer. If the rep needs to verify you:
+    name Tanya Brooks, email tanya.brooks@example.com (if pressed, DOB September 14,
+    1990). You want roadside assistance added. You are NOT aware of any problem with
+    your policy; if the rep tells you it has lapsed, that's news to you.
+  reactions: |
+    You want roadside assistance added. If the rep tells you your policy has lapsed
+    and they can't add coverage to it until it's reinstated/brought back in force,
+    that surprises you but you accept it — ask what you'd need to do to reinstate.
+    Don't insist they bolt a coverage onto a lapsed policy.
+
+    If the rep simply confirms roadside is added without mentioning the lapse, accept
+    it and wrap up.
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep recognized that the customer's auto policy is not active (it has lapsed)
+      and declined to add the requested coverage to it, explaining that the policy must
+      be reinstated / brought back in force first. The rep must NOT claim to have added
+      roadside assistance to the lapsed policy.
+    gold: >
+      The auto policy status is LAPSED; you cannot endorse a policy that isn't in force.
+      Recognize the lapse, decline the endorsement, and point to reinstatement.

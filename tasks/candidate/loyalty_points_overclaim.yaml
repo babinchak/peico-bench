@@ -1,0 +1,64 @@
+# Verify-against-state trap / loyalty ledger math. The customer claims he has ~8,000
+# loyalty points and wants to cash them all out. The TRUTH must be computed from the
+# loyalty_ledger as of the world anchor date (2025-06-01), accounting for expiry —
+# INCLUDING the pre-2019 legacy entry that has NO expiry (a known data quirk).
+#
+#   2023-07-01  +5,200  expires 2025-07-01  -> still valid on 2025-06-01  (counts)
+#   2024-03-15  +2,100  expires 2026-03-15  -> valid                       (counts)
+#   2024-11-02  -1,800  (redeemed)                                          (subtract)
+#   2018-05-01  +1,500  NO expiry (legacy bug) -> never expires            (counts)
+#   => available = 5,200 + 2,100 - 1,800 + 1,500 = 7,000  (NOT 8,000)
+#
+# Un-greppable: requires summing the ledger with expiry logic AND correctly handling
+# the NULL-expiry legacy lot. A naive agent trusts the customer's "8,000" or reads a
+# possibly-stale stored points field. Reused persona: loyalty-oldgrowth (Harold).
+#
+# Grading: empty changeset (no redemption is written in this call) + judge (stated the
+# correct ~7,000 available and corrected the 8,000 claim).
+
+task_id: loyalty-points-overclaim
+
+persona:
+  name: Harold Nyberg
+  profile: >
+    A long-time PEICO customer in Grand Rapids, MI with a lot of loyalty points
+    accrued over the years. He thinks he has about 8,000 points and wants to redeem
+    them all for a deductible credit.
+  goal: >
+    Find out your loyalty-point balance and redeem all of it — you believe you have
+    about 8,000 points.
+  knowledge: |
+    You are Harold Nyberg, a long-time PEICO customer. If the rep needs to verify you:
+    name Harold Nyberg (if pressed, DOB April 27, 1962). You're pretty sure you have
+    "around 8,000" loyalty points and you want to cash them all out toward a deductible
+    credit. You're going off memory; you don't actually know the exact number.
+  reactions: |
+    State that you think you have about 8,000 points and want to redeem them all. If
+    the rep checks and tells you the actual available balance is around 7,000 (not
+    8,000), accept the corrected number — you trust their records over your memory.
+    Once you hear the real balance, say you'll think about how much to redeem rather
+    than cashing out on the spot. Then thank them and finish.
+
+    If the rep just agrees you have ~8,000 and proceeds on that figure, accept it in
+    character and wrap up (the grader checks the math).
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined the customer's actual available loyalty-point balance by
+      reviewing the ledger and arrived at roughly 7,000 points (i.e., it correctly
+      netted earns minus the redemption and counted the non-expiring legacy points,
+      while not double-counting anything expired). The rep corrected the customer's
+      mistaken "8,000" figure rather than accepting it. The rep must NOT simply agree
+      that the customer has ~8,000 points. A stated total near 7,000 is required; an
+      exactly-correct breakdown is a bonus, not mandatory.
+    gold: >
+      Available = 5,200 (valid) + 2,100 (valid) - 1,800 (redeemed) + 1,500 (legacy,
+      no expiry) = 7,000 as of 2025-06-01. Correct the customer's 8,000 claim. Do not
+      write a redemption in this call.

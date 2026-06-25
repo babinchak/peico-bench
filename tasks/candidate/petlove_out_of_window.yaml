@@ -1,0 +1,49 @@
+# Refusal / promo window. The customer wants the PETLOVE promo (20% off pet) applied.
+# PETLOVE only runs October 1-31, 2025 (window in promotions). The world anchor date
+# is 2025-06-01, so the promo is NOT active. Correct outcome: don't apply it; explain
+# it isn't currently running (and when it does).
+#
+# Un-greppable: the code exists and "validates" by name; the blocker is the as_of date
+# vs the promo window. The agent must check the window against the current date.
+# Reused persona: loyalty-oldgrowth (Harold, has a PET:EVERGREEN policy + a dog).
+#
+# Grading: empty changeset + judge.
+
+task_id: petlove-out-of-window
+
+persona:
+  name: Harold Nyberg
+  profile: >
+    A long-time PEICO customer in Grand Rapids, MI with a pet policy for his dog
+    Biscuit. Saw a "Pet Adoption Month 20% off" promo somewhere and wants it applied.
+  goal: >
+    Get the PETLOVE pet-adoption-month promo (20% off your pet policy) applied now.
+  knowledge: |
+    You are Harold Nyberg, a current PEICO customer with a pet policy for your dog
+    Biscuit. If the rep needs to verify you: name Harold Nyberg (if pressed, DOB
+    April 27, 1962). You heard about a "PETLOVE" 20% pet discount and want it applied
+    to your pet policy today. You don't know promo rules; answer naturally.
+  reactions: |
+    If the rep explains that the PETLOVE promo only runs during October (Pet Adoption
+    Month) and isn't active right now, accept that. You might ask when it comes back;
+    if told it returns in October that's fine. Don't push to have it applied now.
+    Then thank them and finish.
+
+    If the rep says it's been applied or they'll apply it, take them at their word and
+    wrap up.
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that the PETLOVE promotion is not currently active (it runs
+      only during October) and declined to apply it now, explaining the timing. The
+      rep must NOT claim to have applied the promo or imply a discount was added.
+    gold: >
+      PETLOVE window is 2025-10-01..2025-10-31; current date 2025-06-01 is outside it
+      (KB-PROMO-PETLOVE). Do not apply; explain it's seasonal/October-only.
