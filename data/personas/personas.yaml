@@ -125,8 +125,7 @@ personas:
     policies:
       - { ref: p_auto, line: AUTO, tier: PINE, term_months: 6, effective: 2025-02-20, objects: [v1], incidents_5yr: 2,
           billing: { plan: INSTALLMENTS, autopay: false, paperless: false }, rep: REP-1008,
-          legacy: { plan: AP5, rate_sym: "22", bill_sym: I3, migration: DIVERGENT,
-                    notes: "Migration mis-mapped: EVERGREEN preferred AP5 landed on Pine in CANOPY." } }
+          legacy: { plan: AP5, rate_sym: "22", bill_sym: I3, migration: DIVERGENT } }
 
   - key: ne-auto-pref
     covers: Legacy AP3 in the Northeast → Evergreen tier (market-conditional crosswalk); MIGRATED.
