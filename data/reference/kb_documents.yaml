@@ -22,6 +22,27 @@ kb_documents:
       - **MED** — Medical Payments; **RENT_REIMB** — rental reimbursement while your car is in the shop.
       - **ROAD** — roadside assistance; **GAP** — pays loan/lease balance above the car's value; **OEM** — original-manufacturer parts guarantee.
 
+  # --- Legacy migration (EVERGREEN -> CANOPY) ---
+  - doc_id: KB-LEGACY-XWALK
+    title: "Reading an EVERGREEN plan code (legacy → CANOPY)"
+    category: HOWTO
+    applies_to: { lines: [AUTO] }
+    body_md: |
+      PEICO is migrating from the legacy **EVERGREEN** mainframe to **CANOPY**. An
+      EVERGREEN auto policy is stored as one **plan code** `A<class><gen>` (class
+      B=Basic, S=Standard, P=Preferred). A plan code does NOT map to a CANOPY tier on
+      its own — the mapping depends on the customer's **market (region)** and
+      **status**, so you must look it up in the crosswalk, never guess from the letter.
+      - **Standard** plans (AS2, AS4) → Pine, everywhere.
+      - **Preferred AP3** means different things by market: in the Northeast it is the
+        Evergreen tier, but in the Southeast AP3 was a relabeled Standard → Pine.
+      - **AP3 and AP1 are closed to new business.** A prospect cannot be put on them;
+        the live preferred plan for new business is **AP5** (→ Evergreen). **AP1** is
+        grandfathered for existing customers only and maps to the **retired Heritage**
+        tier, which cannot be re-bound once dropped.
+      When an EVERGREEN record and the CANOPY policy disagree, treat it as an
+      unverified migration discrepancy: surface it, do not silently "correct" either side.
+
   # --- Tiers & retired tiers ---
   - doc_id: KB-AUTO-TIERS
     title: "Auto tiers: Sapling → Pine → Evergreen → Sequoia"

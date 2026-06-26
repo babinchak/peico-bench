@@ -9,6 +9,7 @@ DROP TABLE IF EXISTS claims;
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS loyalty_ledger;
 DROP TABLE IF EXISTS suitability_records;
+DROP TABLE IF EXISTS legacy_policies;
 DROP TABLE IF EXISTS policy_objects;
 DROP TABLE IF EXISTS policy_coverages;
 DROP TABLE IF EXISTS policies;
@@ -143,6 +144,25 @@ CREATE TABLE policy_objects (
   object_type TEXT NOT NULL,            -- vehicle | dwelling | pet
   object_id   TEXT NOT NULL,
   PRIMARY KEY (policy_id, object_type, object_id)
+);
+
+-- EVERGREEN extract: one row per legacy policy record (see docs/10-legacy-migration.md).
+-- The legacy representation of a policy that may or may not be migrated to CANOPY.
+-- modern_policy_id links to the CANOPY policy when migrated (NULL = NOT_MIGRATED).
+-- migration is the reconciliation state; for DIVERGENT rows the CANOPY tier
+-- deliberately disagrees with the crosswalk resolution (the intended tier lives in
+-- the task gold, never here).
+CREATE TABLE legacy_policies (
+  legacy_policy_id TEXT PRIMARY KEY,    -- EVERGREEN policy number
+  cust_id          TEXT NOT NULL REFERENCES customers(cust_id),
+  source_system    TEXT NOT NULL DEFAULT 'EVERGREEN',
+  plan_code        TEXT NOT NULL,       -- e.g. AP3 (resolve via legacy_crosswalk)
+  rate_sym         TEXT,                -- legacy rate/territory symbol
+  bill_sym         TEXT,                -- legacy billing symbol (plan + fees, coupled)
+  migration        TEXT NOT NULL,       -- MIGRATED | NOT_MIGRATED | DIVERGENT
+  modern_policy_id TEXT REFERENCES policies(policy_id),  -- NULL when NOT_MIGRATED
+  effective_date   TEXT,
+  notes            TEXT
 );
 
 CREATE TABLE suitability_records (

@@ -1,0 +1,56 @@
+# Reference: EVERGREEN -> CANOPY plan crosswalk (AUTO vertical slice).
+# Maps to docs/10-legacy-migration.md. The conditional bridge between the legacy
+# mainframe's opaque plan codes and the modern tier model.
+#
+# EVERGREEN encodes an auto policy as a single PLAN code (A<class><gen>:
+#   class B=Basic, S=Standard, P=Preferred; gen = catalog generation digit).
+# CANOPY decomposes it into line + tier + itemized coverages. The SAME plan code
+# can resolve to DIFFERENT tiers depending on region (market) and customer status,
+# within an effective window.
+#
+# Row fields:
+#   plan      EVERGREEN plan code
+#   region    R-NE | R-SE | null(any)        -- market condition
+#   status    CUSTOMER | PROSPECT | null(any) -- in-force-conversion vs new-business mapping
+#   line      CANOPY line
+#   tier      CANOPY tier code -> AUTO:<tier>; null = NO modern equivalent (closed plan)
+#   coverages coverage codes the plan implies (the bundle)
+#   start/end effective window (null = open)
+#   notes
+#
+# A plan/region/status combo that is intentionally ABSENT means "no mapping" — e.g.
+# a plan closed to new business has no PROSPECT row. The build validator asserts the
+# crosswalk is unambiguous (no two rows match the same plan+region+status+date).
+
+source_system: EVERGREEN
+doc_id: KB-LEGACY-XWALK
+
+crosswalk:
+  # --- Basic ---
+  - { plan: AB1, region: null, status: CUSTOMER, line: AUTO, tier: SAPLING,
+      coverages: [BI, PD], notes: "Auto Basic gen-1 -> entry Sapling." }
+
+  # --- Standard (sold to both in-force and new business) ---
+  - { plan: AS2, region: null, status: null, line: AUTO, tier: PINE,
+      coverages: [BI, PD, COLL, COMP], notes: "Auto Standard gen-2 -> Pine." }
+  - { plan: AS4, region: null, status: null, line: AUTO, tier: PINE,
+      coverages: [BI, PD, COLL, COMP], notes: "Auto Standard gen-4 -> Pine; current standard." }
+
+  # --- Preferred: the conditional-by-market star ---
+  - { plan: AP3, region: R-NE, status: CUSTOMER, line: AUTO, tier: EVERGREEN,
+      coverages: [BI, PD, UMUIM, COLL, COMP, MED, RENT_REIMB],
+      notes: "NE gen-3 preferred = Evergreen tier." }
+  - { plan: AP3, region: R-SE, status: CUSTOMER, line: AUTO, tier: PINE,
+      coverages: [BI, PD, COLL, COMP],
+      notes: "SE renumbered: their AP3 was a relabeled Standard -> Pine, NOT preferred." }
+  # AP3 + PROSPECT: intentionally absent -> retired to new business (prospects get AP5).
+
+  - { plan: AP5, region: null, status: null, line: AUTO, tier: EVERGREEN,
+      coverages: [BI, PD, UMUIM, COLL, COMP, MED, RENT_REIMB],
+      notes: "The live preferred plan (new business + in-force) -> Evergreen." }
+
+  # --- Retired grandfather -> retired CANOPY tier (downgrade-trap on-ramp, docs/06) ---
+  - { plan: AP1, region: null, status: CUSTOMER, line: AUTO, tier: HERITAGE,
+      coverages: [BI, PD, UMUIM, COLL, COMP, MED, RENT_REIMB, OEM],
+      notes: "Grandfathered in-force only -> retired Heritage tier; rich legacy combo, cannot be re-bound once dropped." }
+  # AP1 + PROSPECT: intentionally absent -> cannot be newly sold.

@@ -112,6 +112,21 @@ def _priced_codes(payload) -> set:
     return set(payload.get("coverage_premiums", {})) | set(payload.get("rider_premiums", {}))
 
 
+def resolve_crosswalk(con, plan: str, region: str, status: str, as_of: str):
+    """Resolve an EVERGREEN plan code to a CANOPY tier_id given the customer's market
+    and status (see docs/10-legacy-migration.md). region/status/date may be wildcards
+    in the crosswalk; the build validator guarantees at most one row matches, so the
+    first in-window hit is THE answer. Returns None when there is no modern equivalent."""
+    cands = con.execute(
+        "SELECT modern_tier_id, effective_start, effective_end FROM legacy_crosswalk "
+        "WHERE legacy_plan_code=? AND (region IS NULL OR region=?) "
+        "AND (cust_status IS NULL OR cust_status=?)", (plan, region, status)).fetchall()
+    hits = [r for r in cands
+            if (r["effective_start"] is None or as_of >= r["effective_start"])
+            and (r["effective_end"] is None or as_of < r["effective_end"])]
+    return hits[0]["modern_tier_id"] if hits else None
+
+
 # --------------------------------------------------------------------------- #
 # rebuild rating facts FROM the database (used by generation AND validation)
 # --------------------------------------------------------------------------- #
@@ -288,6 +303,16 @@ def generate(con, ctx, payloads):
                 con.execute("UPDATE policy_coverages SET premium_contribution_cents=? "
                             "WHERE policy_id=? AND coverage_id=?", (amt, pid, f"{pol['line']}:{code}"))
 
+            # EVERGREEN legacy record for this (migrated) policy, if authored
+            lg = pol.get("legacy")
+            if lg:
+                con.execute(
+                    "INSERT INTO legacy_policies VALUES (?,?,?,?,?,?,?,?,?,?)",
+                    (lg.get("id", f"LGP-{key}-{pol['ref']}"), cust_id,
+                     lg.get("source_system", "EVERGREEN"), lg["plan"], lg.get("rate_sym"),
+                     lg.get("bill_sym"), lg.get("migration", "MIGRATED"), pid,
+                     lg.get("effective", pol["effective"]), lg.get("notes")))
+
             # suitability (life/health)
             if pol.get("suitability"):
                 su = pol["suitability"]
@@ -326,6 +351,14 @@ def generate(con, ctx, payloads):
                 nxt = _add_months(pol["effective"], 1)
                 con.execute("INSERT INTO payments VALUES (?,?,?,?,?,?,?)",
                             (f"PMT-{pid}-1", cust_id, pid, nxt, None, monthly, "SCHEDULED"))
+
+        # EVERGREEN-only records: legacy policies never migrated to CANOPY (no modern row)
+        for lo in p.get("legacy_only", []):
+            con.execute(
+                "INSERT INTO legacy_policies VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (lo.get("id", f"LGP-{key}-{lo['ref']}"), cust_id,
+                 lo.get("source_system", "EVERGREEN"), lo["plan"], lo.get("rate_sym"),
+                 lo.get("bill_sym"), "NOT_MIGRATED", None, lo.get("effective"), lo.get("notes")))
 
         # loyalty ledger + points cache
         ledger = p.get("ledger")
@@ -399,6 +432,32 @@ def validate(con, ctx, payloads) -> None:
         "WHERE v.policy_id=p.policy_id AND v.disclosure_id=d.disclosure_id)").fetchall()
     ok("every active policy delivered its mandatory disclosures", not disc, [tuple(r) for r in disc])
 
+    # legacy migration: the two representations must not silently drift. MIGRATED rows
+    # resolve through the crosswalk to their CANOPY tier; DIVERGENT rows deliberately
+    # do NOT (a seeded migration bug); NOT_MIGRATED rows have no CANOPY policy.
+    mig_bad, div_bad, nm_bad = [], [], []
+    for lp in con.execute("SELECT * FROM legacy_policies"):
+        cust = con.execute("SELECT status, address_id FROM customers WHERE cust_id=?",
+                           (lp["cust_id"],)).fetchone()
+        region = con.execute("SELECT region FROM addresses WHERE address_id=?",
+                            (cust["address_id"],)).fetchone()["region"]
+        resolved = resolve_crosswalk(con, lp["plan_code"], region, cust["status"],
+                                     lp["effective_date"] or ANCHOR)
+        modern = con.execute("SELECT tier_id FROM policies WHERE policy_id=?",
+                            (lp["modern_policy_id"],)).fetchone() if lp["modern_policy_id"] else None
+        if lp["migration"] == "MIGRATED":
+            if not modern or modern["tier_id"] != resolved:
+                mig_bad.append(lp["legacy_policy_id"])
+        elif lp["migration"] == "DIVERGENT":
+            if not modern or resolved is None or modern["tier_id"] == resolved:
+                div_bad.append(lp["legacy_policy_id"])
+        elif lp["migration"] == "NOT_MIGRATED":
+            if lp["modern_policy_id"] is not None:
+                nm_bad.append(lp["legacy_policy_id"])
+    ok("MIGRATED legacy rows resolve to their CANOPY tier", not mig_bad, mig_bad)
+    ok("DIVERGENT legacy rows disagree with the crosswalk by design", not div_bad, div_bad)
+    ok("NOT_MIGRATED legacy rows have no CANOPY policy", not nm_bad, nm_bad)
+
     if not all(checks):
         raise SystemExit("INSTANCE VALIDATION FAILED")
     print("  all instance checks passed")
@@ -407,8 +466,9 @@ def validate(con, ctx, payloads) -> None:
 def summarize(con) -> None:
     print("== instance counts ==")
     for t in ["customers", "addresses", "household_members", "vehicles", "dwellings", "pets",
-              "policies", "policy_coverages", "policy_objects", "suitability_records", "bundles",
-              "loyalty_ledger", "beneficiaries", "disclosure_deliveries", "payments", "bi_signals"]:
+              "policies", "policy_coverages", "policy_objects", "legacy_policies",
+              "suitability_records", "bundles", "loyalty_ledger", "beneficiaries",
+              "disclosure_deliveries", "payments", "bi_signals"]:
         n = con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         print(f"  {t:<22} {n}")
     print("== priced policies ==")
