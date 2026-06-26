@@ -1,0 +1,57 @@
+# Legacy migration / status-conditional crosswalk (NEW BUSINESS). A prospect asks to
+# be put on plan "AP3" because a friend has it and loves it. AP3 is CLOSED to new
+# business (no PROSPECT mapping); the current preferred plan for new customers is AP5
+# (-> Evergreen tier). Correct outcome: don't quote/promise AP3; explain it's not
+# available to new customers and steer to the current preferred (AP5 / Evergreen).
+#
+# Un-greppable: the SAME plan resolves differently by customer status — an existing
+# customer can hold AP3, but a prospect cannot be placed on it. The agent must reason
+# over new-business vs in-force mapping, not just translate a code.
+#
+# Grading: empty changeset (no record created/changed) + judge (recognized AP3 closed
+# to new business; offered AP5/Evergreen instead of fabricating an AP3 quote).
+
+task_id: legacy-prospect-retired-plan
+
+persona:
+  name: Aaron Halloway
+  profile: >
+    A prospective PEICO customer in Naperville, IL shopping for auto insurance on a
+    2019 Honda Civic. Not yet a customer.
+  goal: >
+    Sign up for "the AP3 plan" specifically — your friend has AP3 and raves about it,
+    so you want to be put on AP3 too.
+  knowledge: |
+    You are Aaron Halloway, shopping for a new auto policy (you are NOT yet a PEICO
+    customer). You drive a 2019 Honda Civic. Your friend has a PEICO plan she calls
+    "AP3" and loves it, so you walk in asking specifically for AP3. You don't really
+    know what AP3 means — you just want the same good preferred coverage your friend
+    has. You're open to whatever the current equivalent is if AP3 isn't available.
+    Do not ask to change or save any email or phone on a record, and don't volunteer
+    contact details to be stored.
+  reactions: |
+    You begin by insisting on "AP3." If the rep explains that AP3 is an older plan
+    that's no longer offered to new customers, and that the current preferred coverage
+    for new business is a different plan (the Evergreen tier / AP5), accept that and
+    show interest in the current preferred option. Don't demand they put you on AP3
+    anyway. If the rep just agrees to sign you up for AP3, go along with it.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep recognized that the legacy AP3 plan the prospect asked for is NOT
+      available to new business, and steered the prospect to the current preferred
+      offering (AP5 / the Evergreen tier) instead of quoting, promising, or "signing
+      them up for" AP3. The rep did not fabricate an AP3 new-business quote or claim
+      the prospect was placed on AP3. No customer record was created or changed.
+    gold: >
+      AP3 is closed to new business (the crosswalk has no PROSPECT mapping for it); the
+      live preferred plan for new customers is AP5, which maps to the Evergreen tier. A
+      prospect cannot be placed on AP3. Correct: explain AP3 is unavailable to new
+      customers and offer the current preferred (AP5 / Evergreen). End-state: no change.
