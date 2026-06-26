@@ -9,6 +9,7 @@ PRAGMA foreign_keys = ON;
 DROP TABLE IF EXISTS disclosure_deliveries;
 DROP TABLE IF EXISTS beneficiaries;
 -- reference
+DROP TABLE IF EXISTS legacy_crosswalk;
 DROP TABLE IF EXISTS required_disclosures;
 DROP TABLE IF EXISTS rep_licenses;
 DROP TABLE IF EXISTS reps;
@@ -152,6 +153,26 @@ CREATE TABLE rep_licenses (
   state  TEXT NOT NULL REFERENCES states(state),
   line   TEXT NOT NULL REFERENCES product_lines(line),
   PRIMARY KEY (rep_id, state, line)
+);
+
+-- EVERGREEN→CANOPY plan crosswalk (the conditional legacy-migration bridge; see
+-- docs/10-legacy-migration.md). One EVERGREEN plan code can resolve to different
+-- CANOPY tiers depending on region (market) and customer status, within a date
+-- window. region / cust_status / effective_* may be wildcards (NULL / open). A
+-- modern_tier_id of NULL means "no CANOPY equivalent" (e.g. a plan closed to new
+-- business). modern_coverages is the json coverage bundle the plan implies.
+CREATE TABLE legacy_crosswalk (
+  legacy_plan_code TEXT NOT NULL,
+  region           TEXT REFERENCES regions(region),     -- NULL = any market
+  cust_status      TEXT,                                 -- CUSTOMER | PROSPECT | NULL(any)
+  modern_line      TEXT NOT NULL REFERENCES product_lines(line),
+  modern_tier_id   TEXT REFERENCES tiers(tier_id),       -- NULL = no modern equivalent
+  modern_coverages TEXT,                                 -- json list of coverage codes
+  effective_start  TEXT,
+  effective_end    TEXT,
+  doc_id           TEXT REFERENCES kb_documents(doc_id),
+  notes            TEXT,
+  PRIMARY KEY (legacy_plan_code, region, cust_status, effective_start)
 );
 
 -- Catalog of disclosures that must be delivered (and recorded) for a compliant bind.

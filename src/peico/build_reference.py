@@ -86,6 +86,7 @@ def main() -> int:
     rt = load("rate_tables")
     reps = load("reps")["reps"]
     disclosures = load("required_disclosures")["required_disclosures"]
+    xwalk = load("legacy_crosswalk")
 
     # --- regions / states ---
     for r in regions["regions"]:
@@ -211,6 +212,16 @@ def main() -> int:
              d.get("condition"), d["doc_id"]),
         )
 
+    # --- legacy crosswalk (EVERGREEN -> CANOPY; FKs to lines/tiers/regions/kb) ---
+    xw_doc = xwalk.get("doc_id")
+    for r in xwalk["crosswalk"]:
+        tier_id = f"{r['line']}:{r['tier']}" if r.get("tier") else None
+        cur.execute(
+            "INSERT INTO legacy_crosswalk VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (r["plan"], r.get("region"), r.get("status"), r["line"], tier_id,
+             j(r.get("coverages")), s(r.get("start")), s(r.get("end")), xw_doc, r.get("notes")),
+        )
+
     con.commit()
     validate(cur)
     export_json(con)
@@ -263,6 +274,31 @@ def validate(cur: sqlite3.Cursor) -> None:
     check("beneficiaries: PRIMARY split sums to 100 per policy (when present)",
           "SELECT COUNT(*) FROM (SELECT policy_id FROM beneficiaries WHERE kind='PRIMARY' "
           "GROUP BY policy_id HAVING SUM(percentage) <> 100)")
+    check("every crosswalk row's modern_tier_id (when set) exists",
+          "SELECT COUNT(*) FROM legacy_crosswalk WHERE modern_tier_id IS NOT NULL "
+          "AND modern_tier_id NOT IN (SELECT tier_id FROM tiers)")
+    check("every crosswalk row resolves to a doc",
+          "SELECT COUNT(*) FROM legacy_crosswalk WHERE doc_id IS NULL")
+
+    # Crosswalk must be unambiguous: no concrete (plan, region, status) may match
+    # more than one row (counting NULL region/status as wildcards). Done in Python
+    # because it's a grid test over the wildcard semantics, not a single SQL row test.
+    rows = cur.execute(
+        "SELECT legacy_plan_code, region, cust_status FROM legacy_crosswalk").fetchall()
+    regions = [r[0] for r in cur.execute("SELECT region FROM regions")]
+    statuses = ["CUSTOMER", "PROSPECT"]
+    plans = {r[0] for r in rows}
+    ambiguous = []
+    for plan in plans:
+        prows = [r for r in rows if r[0] == plan]
+        for rg in regions:
+            for st in statuses:
+                m = [r for r in prows if r[1] in (None, rg) and r[2] in (None, st)]
+                if len(m) > 1:
+                    ambiguous.append((plan, rg, st, len(m)))
+    checks.append(not ambiguous)
+    print(f"  [{'PASS' if not ambiguous else 'FAIL'}] crosswalk resolves unambiguously"
+          + ("" if not ambiguous else f"  {ambiguous[:5]}"))
 
     if not all(checks):
         raise SystemExit("VALIDATION FAILED")
@@ -275,7 +311,7 @@ def export_json(con: sqlite3.Connection) -> None:
     tables = [r[0] for r in cur.execute(
         "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")]
     json_cols = {"requires_underlying", "scope", "effect", "stacks_with", "caps",
-                 "applies_to", "payload"}
+                 "applies_to", "payload", "modern_coverages"}
     out = {}
     for t in tables:
         rows = []
@@ -298,7 +334,8 @@ def summarize(cur: sqlite3.Cursor) -> None:
     for t in ["regions", "states", "product_lines", "tiers", "coverages",
               "tier_coverage_defaults", "eligibility_rules", "promotions",
               "discounts", "kb_documents", "rate_tables", "reps", "rep_licenses",
-              "required_disclosures", "beneficiaries", "disclosure_deliveries"]:
+              "required_disclosures", "legacy_crosswalk", "beneficiaries",
+              "disclosure_deliveries"]:
         n = cur.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
         print(f"  {t:<24} {n}")
 

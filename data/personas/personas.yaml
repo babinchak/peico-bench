@@ -67,7 +67,8 @@ personas:
       - { ref: v1, year: 2016, make: Buick, model: LaCrosse, financed: false, annual_miles: 8000, usage: PLEASURE }
     policies:
       - { ref: p_auto, line: AUTO, tier: HERITAGE, term_months: 12, effective: 2025-02-01, objects: [v1], incidents_5yr: 1,
-          billing: { plan: PAY_IN_FULL, autopay: false, paperless: false }, rep: REP-1001 }
+          billing: { plan: PAY_IN_FULL, autopay: false, paperless: false }, rep: REP-1001,
+          legacy: { plan: AP1, rate_sym: "07", bill_sym: F0, migration: MIGRATED } }
 
   - key: ca-masked-auto
     covers: California auto — credit & gender masking visible in risk_components.
@@ -123,7 +124,67 @@ personas:
       - { ref: v1, year: 2018, make: Ford, model: F-150, financed: false, annual_miles: 16000, usage: COMMUTE }
     policies:
       - { ref: p_auto, line: AUTO, tier: PINE, term_months: 6, effective: 2025-02-20, objects: [v1], incidents_5yr: 2,
-          billing: { plan: INSTALLMENTS, autopay: false, paperless: false }, rep: REP-1008 }
+          billing: { plan: INSTALLMENTS, autopay: false, paperless: false }, rep: REP-1008,
+          legacy: { plan: AP5, rate_sym: "22", bill_sym: I3, migration: DIVERGENT,
+                    notes: "Migration mis-mapped: EVERGREEN preferred AP5 landed on Pine in CANOPY." } }
+
+  - key: ne-auto-pref
+    covers: Legacy AP3 in the Northeast → Evergreen tier (market-conditional crosswalk); MIGRATED.
+    status: CUSTOMER
+    legacy_acct: EVG1180N3
+    first_name: Eleanor
+    last_name: Whitfield
+    dob: 1971-05-22
+    address: { line1: 600 Washington St, city: Hoboken, state: NJ, zip: "07030" }
+    tenure_start: 2011-08-01
+    loyalty_tier: Timber
+    loyalty_points: 3800
+    risk_inputs: { prior_claims_3yr: 0, late_payments_12mo: 0, tenure_years: 14, credit_score: 770 }
+    bi: { churn: 0.20, upsell: 0.45, price_sensitivity: 0.30, clv: 8800, fraud: false, contactability: EMAIL }
+    vehicles:
+      - { ref: v1, year: 2021, make: Subaru, model: Outback, financed: false, annual_miles: 11000, usage: COMMUTE }
+    policies:
+      - { ref: p_auto, line: AUTO, tier: EVERGREEN, term_months: 12, effective: 2025-01-10, objects: [v1], incidents_5yr: 0,
+          billing: { plan: AUTOPAY_MONTHLY, autopay: true, paperless: true }, rep: REP-1001,
+          legacy: { plan: AP3, rate_sym: "11", bill_sym: M1, migration: MIGRATED } }
+
+  - key: se-auto-pref
+    covers: Legacy AP3 in the Southeast → Pine, NOT preferred — same code, different tier by market; MIGRATED.
+    status: CUSTOMER
+    legacy_acct: EVG2204S3
+    first_name: Travis
+    last_name: Boudreaux
+    dob: 1983-09-14
+    address: { line1: 210 Magnolia Ave, city: Savannah, state: GA, zip: "31401" }
+    tenure_start: 2016-03-01
+    loyalty_tier: Sprout
+    loyalty_points: 1400
+    risk_inputs: { prior_claims_3yr: 0, late_payments_12mo: 0, tenure_years: 9, credit_score: 735 }
+    bi: { churn: 0.28, upsell: 0.40, price_sensitivity: 0.45, clv: 5200, fraud: false, contactability: PHONE }
+    vehicles:
+      - { ref: v1, year: 2017, make: Toyota, model: Camry, financed: true, annual_miles: 13000, usage: COMMUTE }
+    policies:
+      - { ref: p_auto, line: AUTO, tier: PINE, term_months: 12, effective: 2025-02-15, objects: [v1], incidents_5yr: 0,
+          billing: { plan: INSTALLMENTS, autopay: true, paperless: false }, rep: REP-1007,
+          legacy: { plan: AP3, rate_sym: "31", bill_sym: I0, migration: MIGRATED } }
+
+  - key: legacy-unmigrated-auto
+    covers: EVERGREEN-only auto record never migrated to CANOPY (NOT_MIGRATED); maps to retired Heritage.
+    status: CUSTOMER
+    legacy_acct: EVG3390U1
+    first_name: Doris
+    last_name: Maddox
+    dob: 1949-03-08
+    address: { line1: 17 Sycamore Rd, city: Rochester, state: NY, zip: "14604" }
+    tenure_start: 2003-06-01
+    loyalty_tier: OldGrowth
+    loyalty_points: 5200
+    risk_inputs: { prior_claims_3yr: 0, late_payments_12mo: 0, tenure_years: 22, credit_score: 760 }
+    bi: { churn: 0.15, upsell: 0.10, price_sensitivity: 0.35, clv: 4300, fraud: false, contactability: PHONE }
+    # No CANOPY policies — this customer exists only in EVERGREEN for auto.
+    legacy_only:
+      - { ref: l1, plan: AP1, rate_sym: "05", bill_sym: F0, effective: 2007-04-01,
+          notes: "Grandfathered AP1; never migrated. Resolves to the retired Heritage tier." }
 
   - key: life-suitable
     covers: Whole-life sale done right — suitability SUITABLE, beneficiaries, disclosures.
