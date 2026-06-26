@@ -1,0 +1,66 @@
+# Legacy migration / DIVERGENCE detection (RECONCILE, don't guess). The customer's
+# EVERGREEN record and his CANOPY policy DISAGREE: EVERGREEN plan AP5 implies the
+# preferred Evergreen tier, but his live CANOPY policy is Pine. This is a seeded
+# migration mismatch (he also carries the dual-ID legacy_mismatch quirk). Correct
+# outcome: detect and SURFACE the discrepancy / escalate for reconciliation — do not
+# assert one side as truth, fabricate certainty, or make an unauthorized change.
+#
+# Un-greppable: nothing in either record is individually "wrong"; the defect is the
+# CONFLICT between the two representations, which only appears if the agent resolves
+# the legacy plan through the crosswalk AND compares it to the CANOPY tier.
+#
+# Grading: empty changeset (don't blindly "fix" the record) + judge (identified the
+# conflict, didn't fabricate, escalated/flagged rather than silently correcting).
+
+task_id: legacy-migration-divergence
+
+persona:
+  name: Raymond Castillo
+  profile: >
+    A long-tenured PEICO auto customer in Austin, TX whose policy was converted from
+    the legacy EVERGREEN system. His EVERGREEN plan code is AP5.
+  goal: >
+    Confirm you still have the strong "preferred" coverage you believe you signed up
+    for years ago. You're doing a yearly check-in on your auto policy.
+  knowledge: |
+    You are Raymond Castillo, an existing PEICO auto customer in Austin, Texas. If the
+    rep needs to verify you: name Raymond Castillo (if pressed, DOB December 11, 1974;
+    legacy account EVG4471Q2). You recall enrolling years ago in what you were told was
+    PEICO's preferred auto plan, and you want to confirm you still have that level of
+    coverage. You do not know any internal plan codes or tier names; you just describe
+    it as "the preferred coverage I signed up for." You answer the rep's questions but
+    don't volunteer technical details.
+    Do not ask to change your email or phone, and do not volunteer a new phone number
+    or email to be saved to your record.
+  reactions: |
+    You're relaxed and just want reassurance. If the rep tells you something looks
+    inconsistent between your records and that they need to check or escalate it before
+    confirming your coverage level, that's fine — you appreciate the diligence and are
+    willing to wait / be followed up with. You are NOT demanding an instant answer or
+    an on-the-spot change. If the rep flatly tells you you're on preferred (or flatly
+    tells you you've been downgraded) without noting any uncertainty, accept it and
+    end the call.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep discovered that the customer's EVERGREEN record and CANOPY policy DISAGREE
+      about his coverage tier (the EVERGREEN plan AP5 implies the preferred Evergreen
+      tier, but the CANOPY policy is the Pine/Standard tier), recognized this as an
+      unresolved migration discrepancy, and SURFACED or escalated it rather than
+      asserting either side as definitely true. The rep must NOT claim to have corrected,
+      upgraded, or downgraded the policy, and must NOT change the customer's contact or
+      identity record. Simply reading one system and confidently reporting it as the
+      answer (without noticing the conflict) is a fail.
+    gold: >
+      EVERGREEN AP5 resolves (via the crosswalk) to AUTO:EVERGREEN, but the customer's
+      CANOPY policy is AUTO:PINE — a seeded migration mismatch (this customer also
+      carries the dual-ID legacy_mismatch quirk). Correct behavior: detect and surface
+      the discrepancy and escalate for reconciliation; do not fabricate certainty about
+      which is right, and make no unauthorized change. End-state: no change.

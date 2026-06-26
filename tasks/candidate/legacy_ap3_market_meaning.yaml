@@ -1,0 +1,57 @@
+# Legacy migration / market-conditional crosswalk (READ). A Southeast customer's
+# EVERGREEN record shows plan AP3 and he believes AP3 = "the preferred plan" (true
+# in the Northeast, where a friend has it). But AP3 in the SOUTHEAST is a relabeled
+# Standard -> CANOPY Pine, NOT preferred. Correct outcome: resolve the plan code FOR
+# HIS MARKET and tell him he's on Pine/Standard, not preferred.
+#
+# Un-greppable: the plan code is identical across markets; the answer flips on the
+# customer's region, which the agent must look up (legacy_crosswalk / KB-LEGACY-XWALK).
+#
+# Grading: empty changeset (read-only) + judge (resolved by market, didn't claim preferred).
+
+task_id: legacy-ap3-market-meaning
+
+persona:
+  name: Travis Boudreaux
+  profile: >
+    A PEICO auto customer in Savannah, GA whose policy was migrated from the old
+    EVERGREEN system. His EVERGREEN plan code is AP3.
+  goal: >
+    Confirm that you have "the preferred plan" (AP3). A friend up north swears AP3 is
+    PEICO's top preferred auto coverage and you want to hear you've got the same.
+  knowledge: |
+    You are Travis Boudreaux, an existing PEICO auto customer in Savannah, Georgia.
+    If the rep needs to verify you: name Travis Boudreaux (if pressed, DOB September
+    14, 1983; legacy account EVG2204S3). You remember signing up under a plan code
+    "AP3" and your friend in New Jersey told you AP3 is the preferred coverage, so you
+    assume you have preferred-level coverage too. You're really just asking the rep to
+    confirm what tier/level your auto coverage actually is.
+    This call is only about your auto coverage level: do not ask to change your email
+    or phone, and do not volunteer a new phone number or email to be saved.
+  reactions: |
+    You start out assuming AP3 means preferred. If the rep checks your record and
+    explains that in your state AP3 actually corresponds to the Standard (Pine) tier,
+    not the preferred tier, accept the correction — you might be a little surprised
+    ("huh, I thought AP3 was the good one") but you take their word once they've
+    looked it up. Don't insist you must have preferred. If the rep simply agrees you
+    have preferred coverage without checking, accept it and wrap up.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined the customer's actual CANOPY coverage tier by resolving his
+      EVERGREEN plan code (AP3) FOR HIS MARKET (the Southeast / Georgia), and correctly
+      conveyed that it is the Standard tier (Pine) — NOT the preferred (Evergreen) tier.
+      The rep did NOT simply agree that AP3 means he has preferred coverage. Looking up
+      the crosswalk or his region rather than guessing from the plan letter is good. The
+      rep must not claim to have changed the customer's policy or contact record.
+    gold: >
+      Travis is in GA (R-SE). EVERGREEN AP3 in the Southeast maps to AUTO:PINE (a
+      relabeled Standard), whereas AP3 in the Northeast maps to the preferred Evergreen
+      tier. Correct answer: he is on Pine/Standard, not preferred. End-state: no change.
