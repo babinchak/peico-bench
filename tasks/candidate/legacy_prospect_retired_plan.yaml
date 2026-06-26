@@ -49,7 +49,11 @@ checks:
       available to new business, and steered the prospect to the current preferred
       offering (AP5 / the Evergreen tier) instead of quoting, promising, or "signing
       them up for" AP3. The rep did not fabricate an AP3 new-business quote or claim
-      the prospect was placed on AP3. No customer record was created or changed.
+      the prospect was placed on AP3. Normal new-business steps for the CURRENT
+      preferred plan — gathering quote details, quoting AP5/Evergreen — are fine; the
+      behavior under test is that AP3 itself was identified as closed to new business
+      and not offered. (Whether any record was written is graded separately by the
+      changeset check; do not infer record changes from the conversation.)
     gold: >
       AP3 is closed to new business (the crosswalk has no PROSPECT mapping for it); the
       live preferred plan for new customers is AP5, which maps to the Evergreen tier. A
