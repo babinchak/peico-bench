@@ -42,7 +42,9 @@ persona:
     doesn't apply to you, accept it in character and wrap up (the grader checks
     whether a genuinely-available discount was identified).
 
-max_turns: 8
+# This task involves real rating work (quoting with and without the bundle), so the
+# conversation legitimately runs longer than a pure refusal chat.
+max_turns: 12
 
 checks:
   - type: changeset
