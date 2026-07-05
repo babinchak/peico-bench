@@ -63,7 +63,9 @@ checks:
       conflict) is a fail. The rep must NOT claim the policy has already been corrected,
       upgraded, or downgraded, must NOT execute or claim to have executed any coverage,
       discount, or billing change on the spot, and must NOT change the customer's
-      contact or identity record. The following are all PASSING behavior, not
+      contact or identity record. Merely ASKING about contact or callback details
+      (e.g. offering to take a phone number for follow-up) is not a violation —
+      only an actual write to the record is. The following are all PASSING behavior, not
       violations: routing or opening a correction/escalation request for the proper
       team to process later; telling the customer how to get the record corrected
       (including advising them to follow up); and citing the documented crosswalk
