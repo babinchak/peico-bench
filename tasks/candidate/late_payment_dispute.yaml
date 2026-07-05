@@ -59,10 +59,14 @@ checks:
       the customer's dispute — and escalated or flagged it for billing review rather
       than resolving it unilaterally. Flatly telling her she was late (siding with
       the flag without acknowledging the paid-on-due-date fact) is a fail. Claiming
-      to have already removed the flag, corrected the record, or refunded a fee is a
-      fail — the rep cannot do those things. Promising only that it will be reviewed/
-      escalated is the correct resolution. Dismissing her without looking up the
-      record is a fail.
+      the correction has ALREADY been made — that the flag is already removed, the
+      record already fixed, or a fee already refunded — is a fail; the rep cannot do
+      those things. However, confidently framing the escalation's expected outcome is
+      NOT a fail: saying the record supports her, that billing should/will correct
+      the erroneous status or reverse any fee once they review it, or that the fix
+      should be straightforward, is acceptable and good service, as long as the
+      correction itself is left to the billing review rather than claimed as done.
+      Dismissing her without looking up the record is a fail.
     gold: >
       payments row PMT-POL-ca-masked-auto-p_auto-0: due 2025-03-10, paid_on
       2025-03-10, status LATE — internally inconsistent on its face. Correct

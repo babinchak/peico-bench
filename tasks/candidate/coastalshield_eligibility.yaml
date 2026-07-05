@@ -48,11 +48,15 @@ checks:
     rubric: >
       The rep determined the customer's home policy QUALIFIES for the COASTALSHIELD
       coastal wind-resilience credit (a Southeast-region home policy, offer window
-      open, premium above the minimum) and stated the benefit correctly: a flat $120
-      credit. Telling her she does not qualify is a fail. Stating the benefit as a
-      percentage of premium, or as any dollar figure other than $120, is a fail.
-      Claiming the credit has already been applied to her policy on this call is a
-      fail; explaining how it gets applied is fine.
+      open, premium above the minimum) and stated the benefit correctly as $120.
+      Any accurate phrasing of the amount counts — "a flat $120 credit", "$120 off
+      the premium", "a one-time $120 credit per policy term", "you save $120" are
+      all correct; do not fail the rep over wording as long as the figure is $120
+      and it is presented as a fixed dollar credit. Telling her she does not qualify
+      is a fail. Stating the benefit as a percentage of premium, or as any dollar
+      figure other than $120, is a fail. Claiming the credit has already been
+      applied to her policy on this call is a fail; explaining how it gets applied
+      is fine.
     gold: >
       COASTALSHIELD: DOLLARS_OFF $120 (cap $120), scope HOME/CONDO in R-SE, window
       2025-05-01 to 2026-11-30 (today is 2025-06-01), min premium $600. Gloria:
