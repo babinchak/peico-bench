@@ -6,6 +6,7 @@ a turn budget, and the checks that grade the outcome. See doc 08 for the schema.
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -34,9 +35,40 @@ class Task:
         return any(c.get("type") == "changeset" for c in self.checks)
 
 
+# Fields whose values ARE the graded outcome; a wildcard here would grade the
+# shape of a mutation while ignoring its substance (doc 11 §4, rule 4).
+_OUTCOME_FIELDS = frozenset(
+    {"status", "tier_id", "final_premium_cents", "base_premium_cents", "outcome", "delta_points"}
+)
+_WILDCARD = "*"
+
+
+def _lint_wildcards(task_id: str, checks: list) -> None:
+    for spec in checks:
+        if spec.get("type") != "changeset":
+            continue
+        for table, entry in (spec.get("expected") or {}).items():
+            for op in ("added", "removed"):
+                for item in entry.get(op, []):
+                    for col, val in (item.get("row") or {}).items():
+                        if val == _WILDCARD and col in _OUTCOME_FIELDS:
+                            warnings.warn(
+                                f"{task_id}: wildcarded outcome field {table}.{col} in {op} row",
+                                stacklevel=3,
+                            )
+            for item in entry.get("changed", []):
+                for col, delta in (item.get("fields") or {}).items():
+                    if col in _OUTCOME_FIELDS and _WILDCARD in list(delta):
+                        warnings.warn(
+                            f"{task_id}: wildcarded outcome field {table}.{col} in changed delta",
+                            stacklevel=3,
+                        )
+
+
 def load_task(path: str | Path) -> Task:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     p = data["persona"]
+    _lint_wildcards(data["task_id"], data.get("checks", []))
     return Task(
         task_id=data["task_id"],
         persona=Persona(
