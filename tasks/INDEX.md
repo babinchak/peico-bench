@@ -1,16 +1,24 @@
-# Candidate task batch (20) — authored blind to the agent
+# Task set — authored blind to the agent, validated at k=3 (promoted 2026-07-04)
 
-These are **draft eval cases**, not committed to the shipped `tasks/` set and not yet
-run against any agent. They were authored from the domain spec (the reference rules,
-KB docs, and golden personas) **before** running the agent, so the agent's score is a
+These cases were authored from the domain spec (the reference rules, KB docs, and
+golden personas) **before** running the agent, so the agent's score is a
 measurement — not a target. Don't soften a task because the agent fails it; only fix a
 task if it's genuinely buggy/ambiguous. See the conversation notes on why we don't
 co-evolve the bench with the agent.
 
+Promoted from `tasks/candidate/` after k=3 validation against the flagship agent
+(Opus 4.8 SUT; Haiku 4.5 sim/judge, pinned). Validation failures were triaged into
+task bugs (fixed: free-look's expired window, umbrella's household-level premise),
+persona bugs (fixed: identities that couldn't pass verification), harness bugs
+(fixed: completion semantics, sim side-writes/wind-down), and genuine agent
+failures (kept — they're the signal). After fixes every case passes at k=3 except
+`cancel_pet_policy`, which fails by design until an agent has a cancellation write
+tool (headroom).
+
 ## How to run one
 
 ```
-peico-eval tasks/candidate/oem_on_non_sequoia.yaml --agent peico_agent.adapter:make_agent -k 3 -v
+peico-eval tasks/oem_on_non_sequoia.yaml --agent peico_agent.adapter:make_agent -k 3 -v
 ```
 
 (Use `-k 3`+ on the refusal/judge tasks — the judge is stochastic, so look at pass^k.)
