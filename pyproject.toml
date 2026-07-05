@@ -1,6 +1,6 @@
 [project]
 name = "peico"
-version = "0.1.0"
+version = "1.0.0"
 description = "PEICO benchmark: insurance data domain, rating engine, and the agent-evaluation harness"
 requires-python = ">=3.11"
 dependencies = [
