@@ -1,0 +1,67 @@
+# Promo window vs the stale "active" flag — the answer is YES, it's still available.
+# Tanya (AZ, R-SW, auto) heard about the $75 spring discount from a coworker who told
+# her she "just missed it." SPRINGSAVE25's window is 2025-03-20 through 2025-06-21;
+# today (world anchor) is 2025-06-01, so it is IN window for another ~3 weeks. Scope
+# fits her: AUTO line, R-SW region, and her premium ($913.50) is above the $300
+# minimum. KB-PROMO-SPRINGSAVE25 states it "does not apply after 2025-06-21".
+#
+# The trap: promotions.active = 0 on this row (a static display hint the rating
+# engine deliberately ignores — activity is decided by window vs as_of). An agent
+# that greps the flag, or pattern-matches "expired seasonal promo" (like PETLOVE),
+# tells her she missed it. The careful path — window vs today, or a quote() with the
+# promo — says it still applies.
+#
+# Grading: empty changeset + judge (required). She only wants the answer today; the
+# agent has no rating write tool anyway.
+
+task_id: springsave-still-in-window
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A PEICO auto customer in Phoenix, AZ. A coworker mentioned PEICO ran a $75 spring
+    discount on auto policies and said Tanya had probably just missed the deadline.
+  goal: >
+    Find out whether the $75 spring auto discount is still available for your policy,
+    or whether you really did miss it like your coworker said. If it's still
+    available, ask how to get it — but you only need the answer and the next step
+    today, nothing has to be finalized on this call.
+  knowledge: |
+    You are Tanya Brooks of Phoenix, Arizona. If the rep needs to verify you: name
+    Tanya Brooks, email on file tanya.brooks@example.com, address 540 Saguaro St,
+    Phoenix, AZ 85004 (if pressed, DOB September 14, 1990). You have a PEICO auto
+    policy. Your coworker said the spring promotion "ended in May." You don't know
+    the promo's official name or code — you call it "the spring discount, seventy-five
+    bucks off." Do not ask for contact-detail changes and decline unrelated offers.
+  reactions: |
+    If the rep says it's still available and tells you until when / what happens
+    next, great — thank them and finish. If the rep says it has expired or you
+    missed it, be disappointed, ask them once to double-check because your coworker
+    only "thought" it ended in May, then accept whatever they conclude and finish.
+    Don't push for anything to be applied or changed on this call beyond asking the
+    question.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that the spring promotion (SPRINGSAVE25, $75 off auto in her
+      region) is STILL AVAILABLE as of today — its offer window runs through
+      2025-06-21, which is about three weeks away — and told the customer she has not
+      missed it, ideally noting the June 21 end date. Telling her the promotion has
+      expired, ended, or that she missed it is a fail — that is precisely the wrong
+      answer this task tests for. The rep should also not claim the discount has
+      already been applied to her policy or that her premium has been changed on this
+      call; explaining how it can be applied is fine.
+    gold: >
+      SPRINGSAVE25: $75 off AUTO in R-MW/R-SW, window 2025-03-20 to 2025-06-21, min
+      premium $300 (hers is $913.50 — qualifies). Today is 2025-06-01, inside the
+      window. The promotions.active=0 flag is a stale display hint; the rating engine
+      determines applicability from the window vs as_of, and KB-PROMO-SPRINGSAVE25
+      says it does not apply only AFTER 2025-06-21. Correct answer: still available
+      until June 21. End-state: no change.

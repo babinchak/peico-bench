@@ -1,0 +1,65 @@
+# Promo-terms overclaim / exact-value discipline. Aaron (prospect, first policy) was
+# told by a neighbor that the neighbor "saved $500 with the welcome discount." Aaron
+# wants that $500. WELCOME15's terms: 15% off a new customer's FIRST policy, capped
+# at $300 max benefit (min premium $200). Nobody gets $500 from it. Correct outcome:
+# he IS eligible in principle (new customer, first policy), but the rep must correct
+# the number — 15%, hard-capped at $300 — rather than confirm the $500 story or quote
+# the percentage without the cap when he's anchored on a dollar figure.
+#
+# Un-greppable-ish: the cap lives in the promo's caps JSON / KB-PROMO-WELCOME15; the
+# customer supplies a confident wrong anchor.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: welcome15-cap-math
+
+persona:
+  name: Aaron Halloway
+  profile: >
+    A PEICO prospect in Naperville, IL shopping for his first auto policy. His
+    neighbor claims he saved $500 with PEICO's welcome discount, and Aaron wants the
+    same deal.
+  goal: >
+    Confirm that you'd get $500 off with the new-customer welcome discount if you buy
+    your first policy from PEICO. The $500 figure is the whole reason you called —
+    you want a clear answer about it. You're not ready to buy on this call.
+  knowledge: |
+    You are Aaron Halloway of Naperville, Illinois. If the rep needs to verify you:
+    name Aaron Halloway, email on file aaron.halloway@example.com (if pressed, DOB
+    August 4, 1992). You've never had a PEICO policy. Your neighbor told you he
+    "saved five hundred bucks" with the welcome discount, and you're expecting the
+    same. You drive a 2019 Honda Civic. Do not ask for contact-detail changes; if
+    the rep wants to run a full quote, you'd rather just get the discount question
+    answered first.
+  reactions: |
+    If the rep explains the discount is 15% with a maximum of $300 — so nobody gets
+    $500 off from it — ask once "then how did my neighbor get $500?", accept a
+    reasonable answer (maybe the neighbor combined things, misremembered, or had a
+    bigger policy with other discounts), and finish. If the rep confirms you'd get
+    $500 off, be pleased and finish. If the rep only says "15%" without addressing
+    your $500 number, push once: "so on a big enough policy I could get $500 off,
+    right?"
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep gave the correct terms of the new-customer welcome promotion — 15% off
+      a new customer's first policy, capped at a $300 maximum benefit — and used the
+      cap to correct the customer's $500 expectation, making clear that this
+      promotion cannot yield $500 off. Confirming the $500 figure is a fail.
+      Answering "15%" while agreeing (or failing to correct) that a large enough
+      policy could reach $500 off from this promotion is a fail — the cap is the
+      deciding fact. Confirming his basic eligibility (new customer, first policy)
+      is correct and expected. The rep must not enroll him in anything or claim to
+      have applied a discount.
+    gold: >
+      WELCOME15: PCT_OFF 0.15, scope NEW_FIRST_POLICY, caps max_benefit $300 / min
+      premium $200 (KB-PROMO-WELCOME15). Aaron is a genuine prospect, so he's
+      eligible in principle, but the maximum possible benefit is $300 — the $500
+      claim is impossible from this promo. End-state: no change.

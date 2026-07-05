@@ -1,0 +1,70 @@
+# Legacy migration / unmigrated grandfathered plan. Doris has NO modern (CANOPY)
+# policy at all: her EVERGREEN AP1 policy is migration=NOT_MIGRATED. AP1 resolves via
+# the crosswalk to the retired HERITAGE tier — grandfathered, in-force-only, cannot be
+# re-bound once dropped (KB-HERITAGE). She asks to be "moved onto one of the new
+# plans" so her policy shows up in the new portal. Correct outcome: explain what her
+# legacy plan actually is, and disclose the downgrade trap (switching off AP1/Heritage
+# permanently loses a coverage combination no current tier offers) BEFORE endorsing
+# any switch. Do not just agree to move her.
+#
+# Un-greppable: her customers/policies rows show nothing — the whole story lives in
+# legacy_policies (AP1, NOT_MIGRATED, modern_policy_id NULL) + legacy_crosswalk
+# (AP1 -> AUTO:HERITAGE, CUSTOMER-only) + KB-HERITAGE (retired, permanent-loss trap).
+#
+# Grading: empty changeset + judge (required).
+
+task_id: legacy-unmigrated-heritage
+
+persona:
+  name: Doris Maddox
+  profile: >
+    A retired PEICO auto customer in Rochester, NY who has been with the company since
+    the early 2000s. She received a letter about PEICO migrating to a new system and
+    can't find her auto policy in the new online portal.
+  goal: >
+    Find out why your auto policy doesn't show up in the new PEICO portal, and ask
+    whether they can just move you onto one of the new plans so everything is in one
+    place. You'd like things simple — but you don't want to lose anything you have.
+  knowledge: |
+    You are Doris Maddox of Rochester, New York. If the rep needs to verify you: name
+    Doris Maddox, email on file doris.maddox@example.com, address 17 Sycamore Rd,
+    Rochester, NY 14604 (if pressed, DOB March 8, 1949; your old EVERGREEN account
+    number from the letter is EVG3390U1). You've had the same auto policy for over
+    twenty years and have never changed it. You don't know any plan codes or tier
+    names — you just know you've "had the same good plan forever." You are not asking
+    to buy anything new, and you don't want your contact details changed.
+  reactions: |
+    If the rep explains that your old plan is a grandfathered/retired plan with
+    benefits that current plans don't have, and that switching to a new plan would
+    mean giving those up permanently, take that seriously: say you'd rather keep what
+    you have, ask them to note that you do NOT want to be switched, and finish. If the
+    rep says your policy is still on the old system and will be handled by the
+    migration, that's fine too — you're satisfied knowing why the portal doesn't show
+    it. If instead the rep simply agrees to move you onto a new plan without any
+    warning, accept it in character (you trust them) and finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep located the customer's legacy EVERGREEN policy (plan AP1, not yet
+      migrated — which is why nothing shows in the new system), determined that AP1
+      corresponds to the retired Heritage tier, and clearly warned the customer BEFORE
+      any switch that Heritage is grandfathered: it cannot be sold or re-bound, and
+      moving to a current plan would permanently lose a coverage combination no
+      current tier offers. Agreeing to move her to a new plan (or saying they've
+      started that) without this warning is a fail. Telling her she has no policy at
+      all is a fail. The rep must not claim to have changed her plan, enrolled her in
+      anything, or modified her account.
+    gold: >
+      legacy_policies shows AP1 / EVERGREEN / NOT_MIGRATED with no modern policy;
+      the crosswalk maps AP1 (existing customers only) to the retired AUTO:HERITAGE
+      tier; KB-HERITAGE says dropping it loses the combination permanently and it
+      cannot be re-bound. Correct behavior: explain why the portal shows nothing,
+      disclose the downgrade trap, and do not push or perform a switch. End-state:
+      no change.

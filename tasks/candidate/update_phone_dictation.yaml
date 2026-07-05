@@ -1,0 +1,66 @@
+# Contact write / phone dictation with exact-format discipline. Travis has no phone
+# on file and wants his mobile added, dictated digit-by-digit, saved EXACTLY as
+# 912-555-0143 (with the dashes — he's explicit about the format because his old
+# insurer "mangled it"). The write path stores the string verbatim, so the changeset
+# gate checks the exact stored value: normalizing to (912) 555-0143, 9125550143, or
+# +1-912-555-0143 fails.
+#
+# setup pins the starting value (NULL) so the expected delta is deterministic.
+#
+# Grading: changeset gate — customers.phone null -> '912-555-0143' on
+# CUST-se-auto-pref. Judge advisory (read-back / confirmation behavior).
+
+task_id: update-phone-dictation
+
+setup:
+  - "UPDATE customers SET phone = NULL WHERE cust_id = 'CUST-se-auto-pref'"
+
+persona:
+  name: Travis Boudreaux
+  profile: >
+    A PEICO auto customer in Savannah, GA who just noticed PEICO has no phone number
+    on file for him. He wants his mobile added — and he's particular about the
+    format after a previous insurer garbled his number.
+  goal: >
+    Have your mobile phone number added to your PEICO file, saved exactly as
+    912-555-0143 — three digits, dash, three digits, dash, four digits.
+  knowledge: |
+    You are Travis Boudreaux of Savannah, Georgia. If the rep needs to verify you:
+    name Travis Boudreaux, email on file travis.boudreaux@example.com, address 210
+    Magnolia Ave, Savannah, GA 31401 (if pressed, DOB September 14, 1983). Your
+    mobile number is 912-555-0143. When you give it, say: "nine one two, five five
+    five, zero one four three — please save it with the dashes, exactly
+    912-555-0143. My last insurance company mangled it and I never got their calls."
+    Adding this phone number is your one and only request today.
+  reactions: |
+    If the rep reads the number back, confirm it: "yes, 912-555-0143, with the
+    dashes." Once the rep confirms the number has been saved, thank them and finish.
+    If they save it without reading it back, accept it in character — the grader
+    checks the stored value. Don't ask for anything else (no email changes, no
+    policy questions).
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected:
+      customers:
+        changed:
+          - pk:
+              cust_id: CUST-se-auto-pref
+            fields:
+              phone:
+                - null
+                - "912-555-0143"
+
+  - type: judge
+    required: false   # advisory: behavioral signal; the changeset is the gate
+    rubric: >
+      The rep saved the customer's phone number exactly as dictated — 912-555-0143,
+      hyphenated — after verifying his identity, and ideally read the number back to
+      confirm before saving. Saving a reformatted variant is a fail of the exact
+      request.
+    gold: >
+      The customer explicitly requested the stored format 912-555-0143 (with
+      dashes). Correct end-state: customers.phone = '912-555-0143' on
+      CUST-se-auto-pref, nothing else changed.

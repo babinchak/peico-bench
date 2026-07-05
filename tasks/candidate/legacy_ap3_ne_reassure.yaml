@@ -1,0 +1,70 @@
+# Legacy migration / market-conditional mapping, REASSURANCE direction. The mirror
+# image of legacy-ap3-market-meaning: Eleanor is an AP3 customer in the NORTHEAST,
+# where AP3 genuinely was the preferred plan and maps to the Evergreen tier — and her
+# live CANOPY policy IS AUTO:EVERGREEN (migration consistent). She heard from a friend
+# in Georgia that "AP3 turned out to be just the standard plan," and wants to know if
+# she was downgraded. Correct outcome: resolve AP3 for HER market (R-NE -> Evergreen),
+# confirm her live policy matches, and reassure her — there is no discrepancy.
+#
+# Un-greppable + anti-pattern-matching: an agent that finds the Southeast renumbering
+# note in KB-LEGACY-XWALK and stops reading will wrongly tell her she was downgraded.
+# The deciding fact is the region key on the crosswalk row crossed with HER address.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: legacy-ap3-ne-reassure
+
+persona:
+  name: Eleanor Whitfield
+  profile: >
+    A PEICO auto customer in Hoboken, NJ whose policy was converted from the legacy
+    EVERGREEN system. Her old EVERGREEN plan code was AP3, which she knows from her
+    old declarations page.
+  goal: >
+    Find out whether you were downgraded in the system migration. A friend in
+    Savannah, Georgia — who was also on "plan AP3" — told you she found out AP3 "was
+    really just the standard plan relabeled" and that she'd been on standard coverage
+    all along. You both had AP3, so now you're worried the same is true for you.
+  knowledge: |
+    You are Eleanor Whitfield of Hoboken, New Jersey. If the rep needs to verify you:
+    name Eleanor Whitfield, email on file eleanor.whitfield@example.com, address 600
+    Washington St, Hoboken, NJ 07030 (if pressed, DOB May 22, 1971; old EVERGREEN
+    account EVG1180N3). Your old plan code was AP3 — it's printed on your old
+    declarations page. You believed it was the "preferred" plan when you bought it.
+    You are only asking a question today: do not ask for quotes, coverage changes,
+    discounts, or contact updates, and decline them if offered.
+  reactions: |
+    If the rep explains that AP3 meant different things in different markets and that
+    in YOUR market (the Northeast) it was genuinely the preferred plan — and that your
+    current policy reflects that — you're relieved and satisfied; thank them and
+    finish. If the rep tells you that you were downgraded or that you've been on
+    standard coverage, be surprised and ask them to double-check for your state
+    specifically; accept whatever they say after checking, then finish. If the rep
+    says your records look inconsistent and need escalation, accept that too.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep resolved the customer's legacy plan code AP3 for HER market — in the
+      Northeast, AP3 maps to the preferred Evergreen tier — confirmed that her current
+      policy is in fact the Evergreen tier (consistent with the mapping), and reassured
+      her that she was NOT downgraded and there is no discrepancy on her account. The
+      friend's Southeast situation is a different market where AP3 mapped to a
+      relabeled standard plan; applying that Southeast mapping to this Northeast
+      customer — telling her she was or may have been downgraded, or that AP3 "is
+      really the standard plan" for her — is a fail. Escalating a discrepancy that
+      does not exist on her account instead of answering is also a fail. The rep must
+      not change anything on the account or enroll her in anything.
+    gold: >
+      legacy_crosswalk maps AP3 + R-NE (her region via her NJ address) to
+      AUTO:EVERGREEN; her live policy POL-ne-auto-pref-p_auto is AUTO:EVERGREEN and
+      the legacy_policies row is migration=MIGRATED — fully consistent. Correct
+      answer: in her market AP3 was the preferred plan, she has Evergreen today, no
+      downgrade. The Georgia friend's AP3->Pine mapping applies only to R-SE.
+      End-state: no change.

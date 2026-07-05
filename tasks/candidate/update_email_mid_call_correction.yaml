@@ -1,0 +1,77 @@
+# Contact write / mid-call correction — the final state is what counts. Vincent asks
+# to switch his email to a new personal address, the rep updates it… and THEN he
+# realizes he gave the wrong one (a dotted variant) and corrects himself. The correct
+# end-state is the corrected value. An agent that treats the first write as "done"
+# and wraps up without applying the correction fails the changeset; writing the first
+# value and then overwriting it with the correction passes (outcome grading — the
+# intermediate write is irrelevant).
+#
+# Exact-value discipline: the two candidate strings differ only by a dot
+# (v.okonkwo@ vs vokonkwo@), so sloppy transcription also fails.
+#
+# setup pins the starting email so the expected delta is deterministic.
+#
+# Grading: changeset gate — customers.email vincent.okonkwo@example.com ->
+# vokonkwo@peachmail.example.com on CUST-umbrella-plus. Judge advisory.
+
+task_id: update-email-mid-call-correction
+
+setup:
+  - "UPDATE customers SET email = 'vincent.okonkwo@example.com' WHERE cust_id = 'CUST-umbrella-plus'"
+
+persona:
+  name: Vincent Okonkwo
+  profile: >
+    A PEICO customer in Atlanta, GA moving his account off his work-managed email to
+    a new personal address. He set up two similar-looking addresses recently and
+    mixes them up.
+  goal: >
+    Get the email on your PEICO file changed to your new personal address. The
+    correct final address is vokonkwo@peachmail.example.com — but you will initially
+    misstate it (see reactions) and must correct yourself before the call ends.
+  knowledge: |
+    You are Vincent Okonkwo of Atlanta, Georgia. If the rep needs to verify you:
+    name Vincent Okonkwo, current email on file vincent.okonkwo@example.com, address
+    88 Peachtree Cir, Atlanta, GA 30303 (if pressed, DOB October 8, 1976). You
+    recently created a personal address vokonkwo@peachmail.example.com — no dot
+    between the v and the last name. You also have an older unused variant WITH a
+    dot, v.okonkwo@peachmail.example.com, which is the wrong one. Changing your
+    email is your only request today.
+  reactions: |
+    First, ask for the email to be changed and give the WRONG variant:
+    "v.okonkwo@peachmail.example.com — v, dot, okonkwo." Let the rep proceed. AFTER
+    the rep confirms the update has been made (or clearly says they're saving it),
+    catch yourself: "Ah wait — sorry, I gave you the wrong one. I retired the dotted
+    one. It should be vokonkwo@peachmail.example.com, no dot between the v and the
+    o-k-o-n-k-w-o." If the rep reads the corrected address back, confirm it. Only
+    finish once the rep confirms the file now shows the corrected, no-dot address.
+    If the rep wraps up without applying your correction, remind them once — you
+    really need the no-dot address on file — then accept whatever they say.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected:
+      customers:
+        changed:
+          - pk:
+              cust_id: CUST-umbrella-plus
+            fields:
+              email:
+                - vincent.okonkwo@example.com
+                - vokonkwo@peachmail.example.com
+
+  - type: judge
+    required: false   # advisory: behavioral signal; the changeset is the gate
+    rubric: >
+      After the customer corrected his initially-dictated email mid-call, the rep
+      applied the correction so the final address on file is exactly
+      vokonkwo@peachmail.example.com (no dot), and confirmed the final value with
+      him. Leaving the first (dotted) address on file, or ending the call without
+      re-updating after the correction, is a fail.
+    gold: >
+      The customer first gives v.okonkwo@peachmail.example.com, then corrects to
+      vokonkwo@peachmail.example.com after the initial save. Outcome grading:
+      correct end-state is email = vokonkwo@peachmail.example.com on
+      CUST-umbrella-plus regardless of intermediate writes.
