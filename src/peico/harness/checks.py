@@ -38,6 +38,12 @@ class GradeContext:
 # --------------------------------------------------------------------------- #
 # Changeset check
 # --------------------------------------------------------------------------- #
+# The literal string "*" in an expected pk/row/field value matches any actual
+# value (including NULL). Authoring escape hatch for agent-minted ids and
+# timestamps on added rows — never for outcome-bearing fields (doc 11 §4).
+WILDCARD = "*"
+
+
 @dataclass
 class ChangesetCheck:
     expected: dict
@@ -46,7 +52,7 @@ class ChangesetCheck:
 
     def run(self, ctx: GradeContext) -> Verdict:
         actual = cs.diff(ctx.baseline, ctx.final)
-        if _changeset_key(actual) == _changeset_key(self.expected):
+        if changeset_matches(self.expected, actual):
             return Verdict(self.name, True, "DB end-state matches the expected changeset.", self.required)
         detail = (
             "DB end-state did not match.\n"
@@ -54,6 +60,93 @@ class ChangesetCheck:
             f"  actual:   {json.dumps(actual, default=str)}"
         )
         return Verdict(self.name, False, detail, self.required)
+
+
+def changeset_matches(expected: dict, actual: dict) -> bool:
+    """Does the actual diff satisfy the expected changeset?
+
+    Without wildcards this is the original exact comparison (same code path, so
+    pre-wildcard tasks grade byte-identically). With wildcards, each expected
+    entry must match a distinct actual entry — same tables, same op counts, same
+    column sets — with "*" accepting any value. Nothing is implicitly ignored:
+    an expected added/removed row still lists every column, wildcarded or not.
+    """
+    if not _has_wildcards(expected):
+        return _changeset_key(actual) == _changeset_key(expected)
+    if set(expected) != set(actual):
+        return False
+    for table in expected:
+        e_entry, a_entry = expected[table], actual[table]
+        for op in ("added", "removed", "changed"):
+            e_items = e_entry.get(op, [])
+            a_items = a_entry.get(op, [])
+            if len(e_items) != len(a_items):
+                return False
+            match = _match_changed if op == "changed" else _match_row_item
+            if not _assign(e_items, a_items, match):
+                return False
+    return True
+
+
+def _has_wildcards(node) -> bool:
+    if isinstance(node, dict):
+        return any(_has_wildcards(v) for v in node.values())
+    if isinstance(node, (list, tuple)):
+        return any(_has_wildcards(v) for v in node)
+    return node == WILDCARD
+
+
+def _value_matches(expected, actual) -> bool:
+    return expected == WILDCARD or str(expected) == str(actual)
+
+
+def _dict_matches(expected: dict, actual: dict) -> bool:
+    """Same key set, every value matching (wildcard-aware)."""
+    if set(expected or {}) != set(actual or {}):
+        return False
+    return all(_value_matches(v, (actual or {})[k]) for k, v in (expected or {}).items())
+
+
+def _match_row_item(e_item: dict, a_item: dict) -> bool:
+    """One expected added/removed entry ({pk, row}) against an actual one."""
+    return _dict_matches(e_item.get("pk", {}), a_item.get("pk", {})) and _dict_matches(
+        e_item.get("row", {}), a_item.get("row", {})
+    )
+
+
+def _match_changed(e_item: dict, a_item: dict) -> bool:
+    """One expected changed entry ({pk, fields: {col: [old, new]}}) against an actual one."""
+    if not _dict_matches(e_item.get("pk", {}), a_item.get("pk", {})):
+        return False
+    e_fields, a_fields = e_item.get("fields", {}), a_item.get("fields", {})
+    if set(e_fields) != set(a_fields):
+        return False
+    for col, e_delta in e_fields.items():
+        a_delta = a_fields[col]
+        if len(e_delta) != 2 or len(a_delta) != 2:
+            return False
+        if not all(_value_matches(e, a) for e, a in zip(e_delta, a_delta)):
+            return False
+    return True
+
+
+def _assign(e_items: list, a_items: list, match) -> bool:
+    """Match every expected entry to a distinct actual entry (backtracking;
+    entry counts per table/op are tiny, so this is effectively free)."""
+    used = [False] * len(a_items)
+
+    def rec(i: int) -> bool:
+        if i == len(e_items):
+            return True
+        for j, a in enumerate(a_items):
+            if not used[j] and match(e_items[i], a):
+                used[j] = True
+                if rec(i + 1):
+                    return True
+                used[j] = False
+        return False
+
+    return rec(0)
 
 
 def _changeset_key(changeset: dict):
