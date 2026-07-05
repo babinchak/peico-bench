@@ -3,8 +3,9 @@
 The turn protocol (doc 08):
   1. the rep speaks first — ``agent.welcome()``;
   2. then, up to ``max_turns``: the customer reacts, the rep responds;
-  3. the rep ends the conversation voluntarily via ``terminate`` (it also speaks
-     last). Hitting ``max_turns`` without terminate marks the session incomplete.
+  3. the conversation closes — normally the rep ends it via ``terminate`` (speaking
+     last), but the customer ending the chat (``[[DONE]]``) also closes it. Hitting
+     ``max_turns`` with neither marks the session incomplete.
 
 The orchestrator makes no judgments — it only drives turns and captures the
 transcript. Grading happens afterward against the final world + transcript.
@@ -22,7 +23,8 @@ class Rollout:
     events: list          # list of {"role", "text", "trace_url"} — report-facing
     turns: int
     stopped_reason: str    # "agent_terminated" | "customer_done" | "max_turns" | "agent_error"
-    completed: bool        # True only if the agent terminated voluntarily
+    completed: bool        # True if the conversation closed (agent terminated, or the
+                           # customer ended it) — False on max_turns / agent_error
     session_trace_url: str | None = None  # link to the whole-conversation trace, if any
     error: str | None = None  # set if the agent raised; the rollout ends as a hard fail
 
@@ -99,7 +101,11 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
         events=events,
         turns=len(events),
         stopped_reason=reason,
-        completed=(reason == "agent_terminated"),
+        # A session is complete when the conversation genuinely closed: the rep hung
+        # up (terminate) or the customer did ([[DONE]]). A rep who answers a goodbye
+        # with "anything else I can help with?" is doing its job, not failing it —
+        # only running out the turn budget (or crashing) is an incomplete session.
+        completed=(reason in ("agent_terminated", "customer_done")),
         session_trace_url=session_trace_url,
         error=error,
     )

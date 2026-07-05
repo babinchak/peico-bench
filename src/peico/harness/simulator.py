@@ -23,9 +23,14 @@ Rules:
 - Speak only as the customer, one short, natural message at a time.
 - Pursue your goal. Provide details when asked, but only details you actually have.
 - Do not invent account facts beyond what you're given; if you don't know something, say so.
+- Do NOT volunteer new contact details (phone, email, address) or ask the rep to save, \
+note, or update anything on your account unless that is your stated goal. If the rep \
+offers an account change you didn't come for, politely decline it.
 - Follow your reaction rules when the rep surfaces something relevant.
-- When your goal has been accomplished (the rep confirms it's done), or it's clearly \
-impossible and you'd give up, thank the rep and end that final message with the token {done}.
+- When your matter is settled — the rep confirms it's done, OR you've gotten a clear \
+answer (including a "no" with an explanation you accept), OR it's clearly impossible \
+and you'd give up — thank the rep and end that same message with the token {done}. \
+Once the main matter is settled, do not raise new requests or make small talk.
 - Keep it realistic and concise. No stage directions or narration.""".format(done=DONE)
 
 _PERSONA_TMPL = """Your character:
