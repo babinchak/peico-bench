@@ -23,6 +23,7 @@ provisions and grades:
 | `query(sql)` | Read-only SQL over the session world. Wide open. |
 | `write(sql)` | Mutate the session DB. The bench applies it and returns the resulting changeset as feedback. |
 | `rate(facts, as_of)` (+ friends) | The canonical physics, exposed so every implementation prices identically. Documented so an agent may self-host them instead. |
+| `rate_policy(policy_id, as_of)` | Price an *existing* policy from its current DB facts, through the same facts-assembly path the generator/validator use. On an untouched policy it reproduces the stored premium exactly; after a mutation it yields the canonical new price. Feedback only — persisting it is the agent's job. |
 
 The agent composes these into whatever named tools it likes (`update_contact`,
 `bind_policy`, …). The bench grades the cumulative seed→final changeset and the
