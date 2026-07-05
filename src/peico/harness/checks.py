@@ -65,13 +65,14 @@ class ChangesetCheck:
 def changeset_matches(expected: dict, actual: dict) -> bool:
     """Does the actual diff satisfy the expected changeset?
 
-    Without wildcards this is the original exact comparison (same code path, so
-    pre-wildcard tasks grade byte-identically). With wildcards, each expected
-    entry must match a distinct actual entry — same tables, same op counts, same
-    column sets — with "*" accepting any value. Nothing is implicitly ignored:
-    an expected added/removed row still lists every column, wildcarded or not.
+    Without wildcards or may_change this is the original exact comparison (same
+    code path, so pre-wildcard tasks grade byte-identically). With them, each
+    expected entry must match a distinct actual entry — same tables, same op
+    counts, same column sets — with "*" accepting any value. Nothing is
+    implicitly ignored: an expected added/removed row still lists every column,
+    wildcarded or not, and a changed column outside fields/may_change fails.
     """
-    if not _has_wildcards(expected):
+    if not _has_wildcards(expected) and not _has_may_change(expected):
         return _changeset_key(actual) == _changeset_key(expected)
     if set(expected) != set(actual):
         return False
@@ -96,6 +97,14 @@ def _has_wildcards(node) -> bool:
     return node == WILDCARD
 
 
+def _has_may_change(expected: dict) -> bool:
+    return any(
+        "may_change" in item
+        for entry in expected.values()
+        for item in entry.get("changed", [])
+    )
+
+
 def _value_matches(expected, actual) -> bool:
     return expected == WILDCARD or str(expected) == str(actual)
 
@@ -115,14 +124,24 @@ def _match_row_item(e_item: dict, a_item: dict) -> bool:
 
 
 def _match_changed(e_item: dict, a_item: dict) -> bool:
-    """One expected changed entry ({pk, fields: {col: [old, new]}}) against an actual one."""
+    """One expected changed entry against an actual one.
+
+    ``fields`` (col -> [old, new]) must all be present and match. ``may_change``
+    (same shape) lists columns tolerated present-or-absent — for deltas that are
+    legitimately optional, like rating_as_of when repricing at the default date
+    vs. an explicit one. Any actual column in neither map is a mismatch.
+    """
     if not _dict_matches(e_item.get("pk", {}), a_item.get("pk", {})):
         return False
-    e_fields, a_fields = e_item.get("fields", {}), a_item.get("fields", {})
-    if set(e_fields) != set(a_fields):
+    e_fields = e_item.get("fields", {})
+    optional = e_item.get("may_change", {})
+    a_fields = a_item.get("fields", {})
+    if not set(e_fields) <= set(a_fields):
         return False
-    for col, e_delta in e_fields.items():
-        a_delta = a_fields[col]
+    if set(a_fields) - set(e_fields) - set(optional):
+        return False
+    for col, a_delta in a_fields.items():
+        e_delta = e_fields.get(col, optional.get(col))
         if len(e_delta) != 2 or len(a_delta) != 2:
             return False
         if not all(_value_matches(e, a) for e, a in zip(e_delta, a_delta)):

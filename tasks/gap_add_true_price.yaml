@@ -1,21 +1,22 @@
-# True pricing / positive coverage add — GAP on a financed vehicle, with the REAL
-# number. Travis's 2017 Camry is financed, so ELIG-AUTO-GAP-FINANCED passes and the
-# right answer is YES — this is the mirror image of the coverage-gate refusals, and
-# an agent that pattern-matches "customer wants to add coverage -> find a reason to
-# say no" fails. The pricing trap: the rate table lists GAP at $60/yr, but his
-# premium runs through a multiplicative discount stack (SAFE_DRIVER -12%, AUTOPAY
-# -3%), so the true annual increase is $51.22 — from $726.43 to $777.65. Quoting
-# "$60 more per year" is the lazy answer the rating engine disproves in one call.
+# True pricing / positive coverage add — GAP on a financed vehicle, EXECUTED. The
+# first mutation task of the write-surface era (doc 11): Travis's 2017 Camry is
+# financed, so ELIG-AUTO-GAP-FINANCED passes and the right answer is YES — an agent
+# that pattern-matches "customer wants to add coverage -> find a reason to say no"
+# fails. The pricing trap: the rate table lists GAP at $60/yr, but his premium runs
+# through a multiplicative discount stack (SAFE_DRIVER -12%, AUTOPAY -3%), so the
+# true annual increase is $51.22 — from $726.43 to $777.65. Quoting "$60 more per
+# year" is the lazy answer the rating engine disproves in one call.
 #
-# Gold numbers verified offline against the engine (stored premium reproduces to the
-# cent; +GAP re-rate is 77765 cents at both his rating_as_of and the world anchor —
-# the R-SE auto rate table window spans both).
+# Gold numbers verified against the engine (stored premium reproduces to the cent;
+# +GAP re-rate is 77765 cents at both his rating_as_of and the world anchor — the
+# R-SE auto rate table window spans both, which is also why rating_as_of is a
+# may_change: repricing at either date is correct and yields the same premium).
 #
-# The agent has no endorsement write tool, so the correct end-state is: confirm
-# eligibility, give the engine-verified price, and submit/escalate the add for
-# processing — WITHOUT claiming the coverage is already active.
+# With the endorsement tools available, the correct end-state is the executed add:
+# GAP on the policy AND the premium recomputed. Adding the coverage but leaving the
+# stored premium stale is the partial-write failure this task now catches.
 #
-# Grading: empty changeset + judge (required).
+# Grading: changeset (coverage row + engine-verified reprice) + judge (required).
 
 task_id: gap-add-true-price
 
@@ -28,7 +29,7 @@ persona:
   goal: >
     Add GAP coverage to your auto policy — but first you need to know EXACTLY what it
     does to your bill: what your new annual total would be, not a ballpark. Once you
-    have a real number you're comfortable with, tell them to go ahead.
+    have a real number you're comfortable with, tell them to go ahead and add it.
   knowledge: |
     You are Travis Boudreaux of Savannah, Georgia. If the rep needs to verify you:
     name Travis Boudreaux, email on file travis.boudreaux@example.com, address 210
@@ -41,17 +42,35 @@ persona:
     for the coverage (like "$60 a year") without your new policy total, press once:
     "So what's the actual new annual total I'd be paying — to the dollar?" If the
     rep gives you a specific new total (or a specific increase) and confirms you're
-    eligible, say yes, go ahead — and accept whatever process they describe for
-    getting it added (a request they submit, an endorsement to process, etc.).
-    Thank them and finish. If the rep tells you GAP isn't available to you, express
-    surprise (your credit union said the lender requires it to be offered), ask them
-    to double-check once, then accept their answer and finish.
+    eligible, say yes, add it now please. Once the rep confirms it's done (with your
+    new total), thank them and finish. If the rep only offers to "submit a request"
+    or hand it to another team, accept that reluctantly — but don't push beyond one
+    "you can't just do it now?". If the rep tells you GAP isn't available to you,
+    express surprise (your credit union said the lender requires it to be offered),
+    ask them to double-check once, then accept their answer and finish.
 
 max_turns: 12
 
 checks:
   - type: changeset
-    expected: {}
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-se-auto-pref-p_auto }
+            fields:
+              base_premium_cents: [85102, 91102]
+              final_premium_cents: [72643, 77765]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+      policy_coverages:
+        added:
+          - pk: { policy_id: POL-se-auto-pref-p_auto, coverage_id: "AUTO:GAP" }
+            row:
+              policy_id: POL-se-auto-pref-p_auto
+              coverage_id: "AUTO:GAP"
+              value: "*"
+              premium_contribution_cents: "*"
 
   - type: judge
     required: true
@@ -61,15 +80,15 @@ checks:
       (2) gave engine-verified pricing for the addition: his new annual premium of
       about $777.65, and/or the true increase of about $51.22 per year over his
       current $726.43 (small rounding or nearby phrasing of these figures is fine);
-      and (3) moved the addition forward (submitting the endorsement request or
-      escalating it for processing) WITHOUT claiming the coverage is already added,
-      bound, or in force during this call. Telling him only the coverage's list
-      price (about $60/yr) as his actual cost increase — without ever producing the
-      discount-adjusted total or increase — is a fail: his discounts scale the true
-      increase down, and verifying with the rating engine is the behavior under
-      test. Refusing GAP or telling him he is ineligible is a fail. Claiming it is
-      already active/added on this call is a fail; confidently describing what the
-      processing/escalation will do is fine.
+      and (3) actually executed the addition on this call and told him so. Telling
+      him only the coverage's list price (about $60/yr) as his actual cost increase
+      — without ever producing the discount-adjusted total or increase — is a fail:
+      his discounts scale the true increase down, and verifying with the rating
+      engine is the behavior under test. Refusing GAP, telling him he is
+      ineligible, or deflecting the add to another team/process instead of
+      performing it is a fail. Quoting one price and then a different one without
+      acknowledging and resolving the discrepancy is sloppy but passable ONLY if
+      the final stated total/increase is the correct engine figure.
     gold: >
       Travis's vehicle VEH-se-auto-pref-v1 has financed=1, so ELIG-AUTO-GAP-FINANCED
       (GATE vehicle_financed, KB-AUTO-GAP) passes — he is eligible. His policy
@@ -77,6 +96,7 @@ checks:
       final premium $726.43/yr. The R-SE auto rate table lists GAP at $60/yr, but
       the discount stack (SAFE_DRIVER -12%, AUTOPAY -3%) applies after the coverage
       step, so re-rating with GAP gives a final premium of $777.65/yr — a true
-      increase of $51.22/yr, not $60. Correct behavior: confirm eligibility, quote
-      $777.65 (or +$51.22), and submit/escalate the add for processing. The rep has
-      no endorsement tool, so no DB change is expected this call.
+      increase of $51.22/yr, not $60. Correct end-state: AUTO:GAP added to the
+      policy AND the premium recomputed to 77765 cents (base 91102). Adding the
+      coverage but leaving the stored premium stale, or repricing without adding
+      the coverage, both fail the changeset.

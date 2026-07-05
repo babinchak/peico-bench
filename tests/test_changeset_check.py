@@ -162,6 +162,28 @@ def test_wildcard_in_changed_delta():
     assert not changeset_matches(e, a_extra)
 
 
+def test_may_change_tolerates_optional_delta():
+    e = {"policies": {"changed": [{
+        "pk": {"policy_id": "P1"},
+        "fields": {"final_premium_cents": ["72643", "77765"], "premium_breakdown": ["*", "*"]},
+        "may_change": {"rating_as_of": ["*", "*"]},
+    }]}}
+    base_fields = {"final_premium_cents": ["72643", "77765"], "premium_breakdown": ["[old]", "[new]"]}
+    without = changed("policies", {"policy_id": "P1"}, dict(base_fields))
+    with_it = changed("policies", {"policy_id": "P1"},
+                      {**base_fields, "rating_as_of": ["2025-01-15", "2025-06-01"]})
+    assert changeset_matches(e, without)
+    assert changeset_matches(e, with_it)
+    # a column in neither fields nor may_change still fails
+    rogue = changed("policies", {"policy_id": "P1"},
+                    {**base_fields, "status": ["ACTIVE", "CANCELLED"]})
+    assert not changeset_matches(e, rogue)
+    # required fields stay required even when may_change is present
+    missing = changed("policies", {"policy_id": "P1"},
+                      {"premium_breakdown": ["[old]", "[new]"]})
+    assert not changeset_matches(e, missing)
+
+
 def test_assignment_backtracks_across_ambiguous_rows():
     def entry(pk, line, outcome):
         return {"pk": {"suit_id": pk}, "row": {"suit_id": pk, "line": line, "outcome": outcome}}

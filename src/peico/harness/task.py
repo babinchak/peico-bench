@@ -57,12 +57,13 @@ def _lint_wildcards(task_id: str, checks: list) -> None:
                                 stacklevel=3,
                             )
             for item in entry.get("changed", []):
-                for col, delta in (item.get("fields") or {}).items():
-                    if col in _OUTCOME_FIELDS and _WILDCARD in list(delta):
-                        warnings.warn(
-                            f"{task_id}: wildcarded outcome field {table}.{col} in changed delta",
-                            stacklevel=3,
-                        )
+                for key in ("fields", "may_change"):
+                    for col, delta in (item.get(key) or {}).items():
+                        if col in _OUTCOME_FIELDS and _WILDCARD in list(delta):
+                            warnings.warn(
+                                f"{task_id}: wildcarded outcome field {table}.{col} in changed delta",
+                                stacklevel=3,
+                            )
 
 
 def load_task(path: str | Path) -> Task:
