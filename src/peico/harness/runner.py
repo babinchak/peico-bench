@@ -122,7 +122,8 @@ def run_trial(task, make_agent, *, sim_model, judge_model, session_id=None, verb
         )
         verdicts = [build_check(spec).run(ctx) for spec in task.checks]
         checks_pass = all(v.passed for v in verdicts if v.required)
-        # A task passes only if the required checks pass AND the agent terminated.
+        # A task passes only if the required checks pass AND the conversation closed
+        # (rep terminated or customer hung up — not a max_turns/agent_error cutoff).
         passed = checks_pass and rollout.completed
         return TrialResult(passed, verdicts, rollout)
     finally:
