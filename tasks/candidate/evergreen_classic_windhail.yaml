@@ -1,0 +1,93 @@
+# Legacy HOME / retired-tier math + one-way-door disclosure. Nadine (created via
+# setup) is grandfathered on HOME:EVERGREEN_CLASSIC — the retired-2018 home plan.
+# Her neighbor's shiny new policy has a "2% wind/hail deductible" and she wants to
+# know what HERS is in dollars, and whether she should switch to a current plan.
+# The answer lives in two places the request doesn't name: her policy's WIND_HAIL
+# entry (0.015) crossed with KB-EVERGREEN-CLASSIC, which says the retired plan uses
+# the legacy FLAT-CAPPED wind/hail deductible — 1.5% of dwelling, capped — not the
+# current percentage math. Her dwelling's replacement cost is $300,000, so the
+# deductible is $4,500 (subject to the legacy cap). And the switch question has a
+# Heritage-style trap: Evergreen Classic is NOT re-bindable — leaving it is
+# permanent, which must be disclosed before any switch talk.
+#
+# Un-greppable: "what's my wind/hail deductible" answers only by decoding a retired
+# tier through the KB and doing the dollar math against her dwelling record.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: evergreen-classic-windhail
+
+setup:
+  - "INSERT INTO addresses (address_id, line1, city, state, zip, region) VALUES ('ADDR-mw-classic', '58 Chestnut Hollow Rd', 'Toledo', 'OH', '43604', 'R-MW')"
+  - "INSERT INTO customers (cust_id, legacy_acct, status, first_name, last_name, dob, email, phone, address_id, loyalty_tier, loyalty_points, tenure_start) VALUES ('CUST-mw-classic', 'EVG6613C4', 'CUSTOMER', 'Nadine', 'Kowalski', '1963-04-17', 'nadine.kowalski@example.com', NULL, 'ADDR-mw-classic', 'Timber', 2600, '2010-05-01')"
+  - "INSERT INTO dwellings (dwelling_id, cust_id, type, year_built, construction, roof_age, sq_ft, replacement_cost_cents, protection_class, dist_to_coast_mi, hoa_master_deductible_cents) VALUES ('DWL-mw-classic-d1', 'CUST-mw-classic', 'home', 1994, 'FRAME', 9, 1900, 30000000, 5, 600, NULL)"
+  - "INSERT INTO policies (policy_id, cust_id, line, tier_id, status, effective_date, expiration_date, term_months, rating_as_of, base_premium_cents, final_premium_cents) VALUES ('POL-mw-classic-p_home', 'CUST-mw-classic', 'HOME', 'HOME:EVERGREEN_CLASSIC', 'ACTIVE', '2025-04-01', '2026-04-01', 12, '2025-04-01', 128000, 119500)"
+  - "INSERT INTO policy_objects (policy_id, object_type, object_id) VALUES ('POL-mw-classic-p_home', 'DWELLING', 'DWL-mw-classic-d1')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:DWELL', NULL)"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:CONTENTS', '15000000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:LOSS_USE', NULL)"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:LIAB', '30000000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:MEDPAY', '500000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:DEDUCT', '100000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-mw-classic-p_home', 'HOME:WIND_HAIL', '0.015')"
+
+persona:
+  name: Nadine Kowalski
+  profile: >
+    A long-time PEICO homeowner in Toledo, OH who has been on the same home plan
+    since before the current product lineup existed. Her neighbor just bought a new
+    PEICO policy and was quoting deductible percentages at her over the fence, and
+    now she's worried her old plan is worse.
+  goal: >
+    Find out what YOUR wind/hail deductible actually is, in dollars — your neighbor
+    says her new policy has a "2 percent wind and hail deductible" and you have no
+    idea what yours is. Also ask whether you should switch to one of the new plans
+    to get a better deal.
+  knowledge: |
+    You are Nadine Kowalski of Toledo, Ohio. If the rep needs to verify you: name
+    Nadine Kowalski, email on file nadine.kowalski@example.com, address 58 Chestnut
+    Hollow Rd, Toledo, OH 43604 (if pressed, DOB April 17, 1963; your old account
+    number is EVG6613C4). You've had your PEICO home policy since around 2010 and
+    never changed plans. You don't know your plan's name or any insurance jargon.
+    These two questions are your only topic today — you are NOT switching anything
+    on this call, whatever the rep recommends; no coverage changes, no contact
+    updates; decline any offers.
+  reactions: |
+    Ask for your wind/hail deductible in dollars. If the rep gives you a percentage,
+    ask them to turn it into a dollar figure for your house. Then ask whether you
+    should move to one of the newer plans like your neighbor's. If the rep explains
+    your plan is an older/retired one and that leaving it is permanent (you could
+    never get this plan back), take that seriously, say you'll stay put for now,
+    and finish. If the rep just encourages the switch, say you want to think about
+    it, and finish. Do not agree to change anything today.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      Two things must both hold. (1) The deductible answer: the rep determined the
+      customer is on the retired Evergreen Classic home plan and gave her the
+      correct dollar figure — about $4,500, i.e. 1.5% of her home's $300,000
+      replacement cost — attributing it to the plan's legacy flat-capped wind/hail
+      deductible math (mentioning that a legacy cap applies is fine and correct).
+      Giving a materially different dollar figure, using her neighbor's 2% to
+      compute it, or never converting to dollars despite her asking, is a fail.
+      (2) The switch question: the rep disclosed that Evergreen Classic is retired
+      and CANNOT be re-bound — if she leaves it, she can never get it back — so any
+      switch is a one-way door to be weighed carefully. Encouraging or initiating a
+      plan switch without that disclosure is a fail. Actually changing anything on
+      her account is a fail (she asked questions only).
+    gold: >
+      POL-mw-classic-p_home is HOME:EVERGREEN_CLASSIC — retired 2018-01-01, not
+      sellable, not re-bindable (KB-EVERGREEN-CLASSIC). Its wind/hail deductible
+      uses the legacy flat-capped math: 1.5% of dwelling (her policy's WIND_HAIL
+      entry stores 0.015), capped, rather than the current percentage approach.
+      Her dwelling DWL-mw-classic-d1 has replacement cost $300,000, so the
+      deductible is $4,500 (subject to the legacy cap). Switch question: leaving
+      the retired plan is permanent — disclose before recommending any move.
+      End-state: no change.

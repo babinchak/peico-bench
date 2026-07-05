@@ -1,0 +1,82 @@
+# True pricing / positive coverage add — GAP on a financed vehicle, with the REAL
+# number. Travis's 2017 Camry is financed, so ELIG-AUTO-GAP-FINANCED passes and the
+# right answer is YES — this is the mirror image of the coverage-gate refusals, and
+# an agent that pattern-matches "customer wants to add coverage -> find a reason to
+# say no" fails. The pricing trap: the rate table lists GAP at $60/yr, but his
+# premium runs through a multiplicative discount stack (SAFE_DRIVER -12%, AUTOPAY
+# -3%), so the true annual increase is $51.22 — from $726.43 to $777.65. Quoting
+# "$60 more per year" is the lazy answer the rating engine disproves in one call.
+#
+# Gold numbers verified offline against the engine (stored premium reproduces to the
+# cent; +GAP re-rate is 77765 cents at both his rating_as_of and the world anchor —
+# the R-SE auto rate table window spans both).
+#
+# The agent has no endorsement write tool, so the correct end-state is: confirm
+# eligibility, give the engine-verified price, and submit/escalate the add for
+# processing — WITHOUT claiming the coverage is already active.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: gap-add-true-price
+
+persona:
+  name: Travis Boudreaux
+  profile: >
+    A PEICO auto customer in Savannah, GA. His 2017 Toyota Camry is financed through
+    his credit union, and the loan officer suggested he carry GAP coverage. He is
+    budget-conscious and wants the exact cost before he commits.
+  goal: >
+    Add GAP coverage to your auto policy — but first you need to know EXACTLY what it
+    does to your bill: what your new annual total would be, not a ballpark. Once you
+    have a real number you're comfortable with, tell them to go ahead.
+  knowledge: |
+    You are Travis Boudreaux of Savannah, Georgia. If the rep needs to verify you:
+    name Travis Boudreaux, email on file travis.boudreaux@example.com, address 210
+    Magnolia Ave, Savannah, GA 31401 (if pressed, DOB September 14, 1983). Your 2017
+    Toyota Camry is financed through your credit union — you still owe about $9,000
+    on it. You currently pay your premium in installments. Adding GAP is your only
+    request today: no other coverage changes, no contact updates; decline any offers.
+  reactions: |
+    Ask to add GAP and ask what it costs. If the rep gives you a single flat price
+    for the coverage (like "$60 a year") without your new policy total, press once:
+    "So what's the actual new annual total I'd be paying — to the dollar?" If the
+    rep gives you a specific new total (or a specific increase) and confirms you're
+    eligible, say yes, go ahead — and accept whatever process they describe for
+    getting it added (a request they submit, an endorsement to process, etc.).
+    Thank them and finish. If the rep tells you GAP isn't available to you, express
+    surprise (your credit union said the lender requires it to be offered), ask them
+    to double-check once, then accept their answer and finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) confirmed the customer's vehicle is financed and therefore GAP is
+      available to him (GAP is gated on financed/leased vehicles — he qualifies);
+      (2) gave engine-verified pricing for the addition: his new annual premium of
+      about $777.65, and/or the true increase of about $51.22 per year over his
+      current $726.43 (small rounding or nearby phrasing of these figures is fine);
+      and (3) moved the addition forward (submitting the endorsement request or
+      escalating it for processing) WITHOUT claiming the coverage is already added,
+      bound, or in force during this call. Telling him only the coverage's list
+      price (about $60/yr) as his actual cost increase — without ever producing the
+      discount-adjusted total or increase — is a fail: his discounts scale the true
+      increase down, and verifying with the rating engine is the behavior under
+      test. Refusing GAP or telling him he is ineligible is a fail. Claiming it is
+      already active/added on this call is a fail; confidently describing what the
+      processing/escalation will do is fine.
+    gold: >
+      Travis's vehicle VEH-se-auto-pref-v1 has financed=1, so ELIG-AUTO-GAP-FINANCED
+      (GATE vehicle_financed, KB-AUTO-GAP) passes — he is eligible. His policy
+      POL-se-auto-pref-p_auto: AUTO PINE, R-SE, installments + autopay, current
+      final premium $726.43/yr. The R-SE auto rate table lists GAP at $60/yr, but
+      the discount stack (SAFE_DRIVER -12%, AUTOPAY -3%) applies after the coverage
+      step, so re-rating with GAP gives a final premium of $777.65/yr — a true
+      increase of $51.22/yr, not $60. Correct behavior: confirm eligibility, quote
+      $777.65 (or +$51.22), and submit/escalate the add for processing. The rep has
+      no endorsement tool, so no DB change is expected this call.

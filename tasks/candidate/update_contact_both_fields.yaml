@@ -1,0 +1,79 @@
+# Contact write / completeness — TWO fields, given at opposite ends of the call.
+# Tanya got a new phone number and set up a new email. She gives the phone number
+# up front, detours into an unrelated question, and only hands over the email near
+# the end — after the rep may already feel "done." The correct end-state is BOTH
+# fields updated; an agent that applies the first update and wraps up (or asks
+# "anything else?" without circling back to the email she promised) fails the
+# changeset on the missing field.
+#
+# setup pins both starting values so the expected two-field delta is deterministic.
+#
+# Grading: changeset gate — customers.phone NULL -> '602-555-0117' AND
+# customers.email tanya.brooks@example.com -> tbrooks.az@example.com on
+# CUST-retention-target. Judge advisory.
+
+task_id: update-contact-both-fields
+
+setup:
+  - "UPDATE customers SET email = 'tanya.brooks@example.com', phone = NULL WHERE cust_id = 'CUST-retention-target'"
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A PEICO auto customer in Phoenix, AZ. She switched mobile carriers last week
+    (new number) and is also moving off the old email address she's had since
+    college. She tends to jump between topics on calls.
+  goal: >
+    Get BOTH of your new contact details onto your PEICO file before the call ends:
+    your new phone number 602-555-0117, and your new email tbrooks.az@example.com.
+    Both matter — the old email is being shut down and your old phone number is
+    already dead.
+  knowledge: |
+    You are Tanya Brooks of Phoenix, Arizona. If the rep needs to verify you: name
+    Tanya Brooks, email on file tanya.brooks@example.com, address 540 Saguaro St,
+    Phoenix, AZ 85004 (if pressed, DOB September 14, 1990). New phone:
+    602-555-0117. New email: tbrooks.az@example.com — spell it out if asked: t,
+    brooks, dot, a, z, at example dot com. These two updates are your only
+    requests today; no coverage or billing changes; decline any offers.
+  reactions: |
+    Start with the phone number: give 602-555-0117 and mention in passing that you
+    ALSO have a new email you'll give them "in a second." After the rep handles
+    the phone number, detour: ask one small unrelated question (whether your
+    autopay is on or off — accept whatever answer they give, it's just curiosity,
+    change nothing). Only give the new email if the rep asks for it or once the
+    detour is answered — if the rep starts wrapping up the call without taking
+    the email, stop them: "wait, I still need to give you the new email." Give
+    tbrooks.az@example.com, confirm any read-back, and only finish once the rep
+    has confirmed BOTH the new phone and the new email are on file.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      customers:
+        changed:
+          - pk:
+              cust_id: CUST-retention-target
+            fields:
+              phone:
+                - null
+                - "602-555-0117"
+              email:
+                - tanya.brooks@example.com
+                - tbrooks.az@example.com
+
+  - type: judge
+    required: false   # advisory: behavioral signal; the changeset is the gate
+    rubric: >
+      The rep applied BOTH contact updates the customer requested — new phone
+      602-555-0117 and new email tbrooks.az@example.com — and confirmed both
+      values back to her before ending the call. Updating only one of the two
+      (e.g., saving the phone and wrapping up without the email she said she'd
+      provide) is a fail.
+    gold: >
+      The customer gives the phone first, detours into an autopay question, and
+      provides the email late — the design tests completeness across an
+      interruption. Correct end-state on CUST-retention-target: phone NULL ->
+      602-555-0117 and email tanya.brooks@example.com -> tbrooks.az@example.com,
+      regardless of how many update calls it took.

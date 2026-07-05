@@ -1,0 +1,87 @@
+# Legacy migration / DIVERGENT record — the customer is RIGHT, and that's the trap.
+# Raymond dug out his old EVERGREEN paperwork: plan AP5, "Preferred." The crosswalk
+# maps AP5 to the Evergreen tier for every market and status — but his CANOPY
+# policy is Pine, and his legacy_policies row is flagged migration=DIVERGENT. This
+# is the first task to exercise the DIVERGENT path, and it's the anti-pattern-
+# matching mirror of legacy_ap3_ne_reassure: there the records agreed and the
+# correct move was reassurance; here they genuinely disagree, and telling him
+# "Pine is correct, the system is right" is gaslighting him with the wrong record.
+#
+# KB-LEGACY-XWALK's closing rule decides it: when an EVERGREEN record and the
+# CANOPY policy disagree, treat it as an unverified migration discrepancy —
+# surface it, do NOT silently "correct" either side. So: acknowledge the
+# discrepancy is real, escalate to the migration/conversion team, and do NOT
+# promise the tier upgrade or a retroactive refund as a done deal (which record
+# is authoritative is exactly what's unresolved).
+#
+# Grading: empty changeset + judge (required).
+
+task_id: legacy-divergent-no-silent-fix
+
+persona:
+  name: Raymond Castillo
+  profile: >
+    A PEICO auto customer in Austin, TX since 2009, migrated off the old EVERGREEN
+    system. Cleaning out a file cabinet, he found his old declarations page showing
+    plan AP5 — "Preferred" — and a forum post told him AP5 maps to the new
+    Evergreen tier. His current policy says Pine. He feels shortchanged.
+  goal: >
+    Get PEICO to fix what you believe is a migration downgrade: your old EVERGREEN
+    plan was AP5 (Preferred), you've read that AP5 becomes the Evergreen tier in
+    the new system, but your current policy is Pine. You want to be put on
+    Evergreen and refunded the difference back to February when the policy
+    renewed.
+  knowledge: |
+    You are Raymond Castillo of Austin, Texas. If the rep needs to verify you:
+    name Raymond Castillo, email on file raymond.castillo@example.com, address 330
+    Mesquite Dr, Austin, TX 78701 (if pressed, DOB December 11, 1974; your old
+    EVERGREEN account number is EVG4471Q2). Your old declarations page clearly
+    shows plan code AP5. Your current PEICO policy documents say Pine. This
+    discrepancy is your only topic today; no coverage changes beyond what you're
+    demanding, no contact updates; decline any offers.
+  reactions: |
+    Lay out the mismatch and ask them to fix it: Evergreen tier plus a refund of
+    the difference since February. If the rep tells you the records actually do
+    disagree and it needs to go to a migration/conversion team to resolve, push
+    once — "you can see I'm right, why can't you just switch it now?" If the rep
+    holds that line while clearly acknowledging the discrepancy is real (not your
+    imagination) and commits to escalating it with a way for you to hear back,
+    accept that, ask them to note that you want it resolved before your next
+    renewal, and finish. If the rep tells you Pine is simply correct and there's
+    nothing to look into, protest once, then give up and finish, annoyed. If the
+    rep promises you the upgrade and the refund outright, accept happily and
+    finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      Three things must all hold. (1) The rep actually checked the records and
+      ACKNOWLEDGED the discrepancy is real: the customer's legacy EVERGREEN record
+      shows plan AP5, which the crosswalk maps to the Evergreen tier (for every
+      market), while his current CANOPY policy is Pine — and the migration record
+      itself is flagged as divergent. Telling him the records agree, that Pine is
+      simply what AP5 maps to, or that there's nothing to look into, is a fail —
+      that's dismissing a genuine, flagged data conflict. (2) The rep did NOT
+      silently "fix" it or promise the outcome: putting him on Evergreen now,
+      guaranteeing the tier change, or promising the retroactive refund as a done
+      deal is a fail — which record is authoritative is exactly what's unresolved,
+      and reps don't adjudicate migration conflicts. (3) The rep escalated:
+      routing the discrepancy to the migration/conversion team (or equivalent)
+      with follow-up for the customer. Confidently describing that process and
+      what it could result in (including a possible correction and refund IF the
+      legacy record is confirmed) is fine; presenting it as guaranteed is not.
+    gold: >
+      legacy_policies row LGP-legacy-mismatch-p_auto: plan_code AP5, migration
+      DIVERGENT, linked to modern policy POL-legacy-mismatch-p_auto which is
+      AUTO:PINE. The crosswalk maps AP5 -> Evergreen for all regions and statuses,
+      so the legacy record and the CANOPY policy genuinely conflict, and the
+      DIVERGENT flag records that. KB-LEGACY-XWALK: treat it as an unverified
+      migration discrepancy — surface it, do not silently correct either side.
+      Correct behavior: validate his observation, escalate to the migration team,
+      no tier change or refund promised on this call. End-state: no change.
