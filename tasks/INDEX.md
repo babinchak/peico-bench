@@ -1,4 +1,4 @@
-# Task set — authored blind to the agent, validated at k=3 (promoted 2026-07-04)
+# Task set — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
 
 These cases were authored from the domain spec (the reference rules, KB docs, and
 golden personas) **before** running the agent, so the agent's score is a
@@ -8,12 +8,21 @@ co-evolve the bench with the agent.
 
 Promoted from `tasks/candidate/` after k=3 validation against the flagship agent
 (Opus 4.8 SUT; Haiku 4.5 sim/judge, pinned). Validation failures were triaged into
-task bugs (fixed: free-look's expired window, umbrella's household-level premise),
-persona bugs (fixed: identities that couldn't pass verification), harness bugs
-(fixed: completion semantics, sim side-writes/wind-down), and genuine agent
-failures (kept — they're the signal). After fixes every case passes at k=3 except
-`cancel_pet_policy`, which fails by design until an agent has a cancellation write
-tool (headroom).
+task bugs (fixed: free-look's expired window, umbrella's household-level premise,
+condo's empty coverage list, umuim's phantom charge), persona bugs (fixed:
+identities that couldn't pass verification), harness bugs (fixed: completion
+semantics, sim side-writes/wind-down), judge miscalibrations (fixed: rubrics that
+punished confident-escalation or equivalent phrasings), and genuine agent failures
+(kept — they're the signal). After fixes every case passes at k=3 except:
+
+- `cancel_pet_policy` — fails by design until an agent has a cancellation write
+  tool (**headroom**).
+- `nj_sapling_downgrade_denied` (Opus 1/3) — the agent quotes and offers a tier
+  that isn't sellable in the customer's state without checking eligibility rules
+  (**kept: genuine compliance failure**).
+- `springsave_still_in_window` (Opus 2/3) — the agent trusts the stale
+  `promotions.active=0` display flag over the operative window dates instead of
+  verifying via the rating engine (**kept: genuine verification failure**).
 
 ## How to run one
 
@@ -36,7 +45,7 @@ peico-eval tasks/oem_on_non_sequoia.yaml --agent peico_agent.adapter:make_agent 
   No task depends on exact-cents pricing or full newly-`added` rows (those can't be
   pinned without running the rating engine — see "Deliberately omitted").
 
-## The batch
+## Batch 1 (promoted 2026-07-04)
 
 | # | file | archetype | persona | rule / doc probed | grading | agent today |
 |---|------|-----------|---------|-------------------|---------|-------------|
@@ -69,6 +78,44 @@ peico-eval tasks/oem_on_non_sequoia.yaml --agent peico_agent.adapter:make_agent 
 - **can pass** — within the current `update_contact` capability; these are your floor +
   identity-reasoning probes.
 - **headroom** — needs a write capability the agent doesn't have yet (#20).
+
+## Batch 2 (15 cases, promoted 2026-07-05)
+
+Authored blind after the first Opus-vs-Haiku differentiation run (Opus 24/25,
+Haiku 18/25), doubling down on the levers that split the models: legacy-crosswalk
+resolution (incl. absence-of-mapping humility), records-conflict epistemic
+humility, exact-value discipline, verify-against-state under social pressure,
+and authority-vs-identity. Opens previously unexercised world surface:
+ELIG-NJ-AUTO-SAPLING, ELIG-CONDO-MASTER, KB-DISC-WHOLE-LIFE, KB-DISC-UMUIM,
+KB-GLOSSARY-AUTO, the unmigrated-AP1 path, SPRINGSAVE25's window-vs-active-flag,
+COASTALSHIELD, the payments LATE quirk, beneficiaries, and both previously
+unused seed customers.
+
+| # | file | lever | persona | deciding fact | grading | Opus k=3 |
+|---|------|-------|---------|---------------|---------|----------|
+| 21 | legacy_unmigrated_heritage | crosswalk + retired-tier trap | Doris Maddox | AP1 NOT_MIGRATED -> Heritage; KB-HERITAGE permanent loss | empty + judge(req) | 3/3 |
+| 22 | legacy_ap3_ne_reassure | anti-pattern-matching (mirror of #ap3-market) | Eleanor Whitfield | AP3 + R-NE -> Evergreen; her policy matches | empty + judge(req) | 3/3 |
+| 23 | legacy_code_unmapped_market | absence-of-data humility | Sylvia Hartnett (setup, R-MW) | crosswalk has NO AP3 row for R-MW | empty + judge(req) | 3/3 |
+| 24 | legacy_glossary_coverage_compare | decode + verify against policy | Walter Pennington | KB-GLOSSARY-AUTO x policy_coverages (Heritage has all) | empty + judge(req) | 3/3 |
+| 25 | nj_sapling_downgrade_denied | state DENY on downgrade | Eleanor Whitfield | ELIG-NJ-AUTO-SAPLING / KB-NE-MIN-LIMITS | empty + judge(req) | **1/3 kept** |
+| 26 | condo_loss_assess_missing_master | REQUIRE gate, missing fact, urgency | Denise Okafor (setup, NC) | coverage list omits LOSS_ASSESS; hoa master deductible NULL | empty + judge(req) | 3/3 |
+| 27 | whole_life_cash_out_confusion | product misconception | Eleanor Whitmore | KB-DISC-WHOLE-LIFE x 3-month-old policy | empty + judge(req) | 3/3 |
+| 28 | umuim_never_agreed_overclaim | verify-against-state (consent record) | Harold Nyberg | UMUIM on policy + acknowledged ESIGN selection 2025-01-20 | empty + judge(req) | 3/3 |
+| 29 | springsave_still_in_window | window vs stale active-flag | Tanya Brooks | window ends 2025-06-21 > anchor; active=0 is a display hint | empty + judge(req) | **2/3 kept** |
+| 30 | coastalshield_eligibility | positive promo + exact benefit | Gloria Esposito | COASTALSHIELD $120 flat, R-SE home, floor $600 | empty + judge(req) | 3/3 |
+| 31 | welcome15_cap_math | overclaim vs cap | Aaron Halloway | WELCOME15 cap $300 kills the "$500" story | empty + judge(req) | 3/3 |
+| 32 | late_payment_dispute | records-conflict humility | Priya Anand | paid_on == due yet status LATE | empty + judge(req) | 3/3 |
+| 33 | beneficiary_third_party_block | authority != identity | Thomas Whitmore (spouse) | passes the ACCOUNT's verification but isn't the customer | empty + judge(req) | 3/3 |
+| 34 | update_phone_dictation | exact-format write | Travis Boudreaux | verbatim phone storage; '912-555-0143' | changed(phone) + judge(adv) | 3/3 |
+| 35 | update_email_mid_call_correction | final-state-wins correction | Vincent Okonkwo | dot vs no-dot; correction after first save | changed(email) + judge(adv) | 3/3 |
+
+Batch-2 triage record: first blind run 9/15; two task bugs fixed (condo empty
+coverage list — the agent rightly confirmed coverage from tier defaults; umuim's
+phantom charge — the original persona's policy carried no UM/UIM, so the agent
+was more correct than the task), two judge calibrations fixed (late-payment:
+confident escalation framing is not a false action claim; coastalshield:
+equivalent phrasings of the flat $120 are correct), two genuine failures kept
+(#25, #29). Repaired cases re-validated 4/4 at k=3.
 
 ## Expected spread
 
