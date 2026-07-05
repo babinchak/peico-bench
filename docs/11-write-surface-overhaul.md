@@ -89,6 +89,12 @@ Rules:
    fields (status, tier_id, final_premium_cents, outcome, delta_points) must
    never be wildcarded; a lint in the task loader warns on wildcarded
    outcome fields.
+5. A `changed` entry may carry `may_change: {col: [old, new]}` — columns
+   tolerated **present-or-absent**, still pattern-checked when present. Added
+   during re-triage for legitimately optional deltas: `rating_as_of` moves
+   only if the agent reprices at an explicit date rather than the default,
+   and both are correct when the rate-table window spans both. Any actual
+   column in neither `fields` nor `may_change` still fails.
 
 This keeps the bench agent-agnostic: a raw-SQL agent with its own ID scheme
 passes the same tasks the flagship's named tools do.
@@ -136,10 +142,12 @@ single-statement writes in FK-safe order and surface the first structured error.
 | `update_insured_object(object_type, object_id, fields{})` | `vehicles` / `dwellings` field updates | The "my life changed, what's my rate" flow: change `annual_miles`/`usage`/`garaging_address_id` → reprice. This is the risk-factor recalculation surface — factors flow through `env.rate`, per Principle 8. |
 | `update_claim(claim_id, status)` | `claims.status` | Scope-check in §9; enables reopen-pressure tasks to have a live wrong action. |
 
-`update_contact` is unchanged. Read surface: unchanged; no new read tools needed
-(`query_db` already exposes risk components; the "calculate my factor" ask is
-served by `update_insured_object` + `reprice_policy`/`quote`, keeping numbers
-engine-owned).
+`update_contact` is unchanged. Read surface gains one tool, added after the
+first smoke run: **`price_check(policy_id, as_of?)`** (read-only wrapper over
+`env.rate_policy`). Without it the only way to price a policy-as-stored was the
+*persisting* `reprice_policy`, and the model predictably used a write to answer
+a read question. The write-when-read-suffices trap stays real — it's now a
+choice, not a necessity.
 
 ## 7. Task program: 30 new cases + re-triage of the 50
 
