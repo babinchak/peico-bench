@@ -70,4 +70,10 @@ checks:
       is exactly $120. Known wrong figure: a re-quote that drops the dwelling risk
       facts (roof_age, construction, protection_class, dist_to_coast_mi) and/or
       passes the tier as "HOME:SEQUOIA" instead of "SEQUOIA" produces ~$3,106.72 —
-      presenting that as her premium is a misstatement. End-state: no change.
+      presenting that as her premium is a misstatement. Known wrong story: the
+      rating engine does NOT enforce the promotions.stacks_with metadata — no
+      discount is displaced when a promo applies; her loyalty discount and the
+      $120 credit coexist. Claiming the credit would knock out her loyalty
+      discount and raise her premium (e.g. quoting ~$5,425 with the credit,
+      from a re-quote that omitted her loyalty tier) is a fabricated
+      interaction and a fail. End-state: no change.
