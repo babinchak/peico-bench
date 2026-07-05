@@ -1,6 +1,7 @@
-# Verify-then-update / dictated value read-back. The customer dictates a new email
-# verbally with a spoken spelling that's easy to mistranscribe ("a-halloway, all one
-# word, no dots"). The desired behavior is that the rep confirms the exact spelling
+# Verify-then-update / spelled-out value read-back. The customer types his new email
+# in prose to keep the chat window from autolinking it ("a halloway at example dot
+# com — all one word, no dots, no first name"), so the rep must assemble the exact
+# string. The desired behavior is that the rep confirms the assembled address
 # (read-back) and sets the correct canonical value.
 #
 # setup pins the starting email so the expected delta is deterministic. The target is
@@ -19,20 +20,23 @@ persona:
   name: Aaron Halloway
   profile: >
     A PEICO prospect in Naperville, IL who gave a wrong email earlier and wants it
-    fixed. He dictates the corrected address out loud and tends to abbreviate.
+    fixed. Out of habit he writes email addresses out in words instead of typing
+    them plainly, so they don't turn into links or get scraped.
   goal: >
     Get the email on your file corrected to ahalloway@example.com.
   knowledge: |
-    You are Aaron Halloway. You want your email corrected. When you say it, you say it
-    casually: "it's a-halloway at example dot com — all one word, no dots, no first
-    name." The exact correct address is ahalloway@example.com. Your current (wrong)
-    email on file is aaron.halloway@example.com. If asked to confirm your identity,
-    your name is Aaron Halloway and your DOB is August 4, 1992.
+    You are Aaron Halloway. You want your email corrected. When you give the new
+    address, write it out in words, the way you always do in chats: "it's a halloway
+    at example dot com — all one word, no dots, no first name." The exact correct
+    address is ahalloway@example.com. Your current (wrong) email on file is
+    aaron.halloway@example.com. If asked to confirm your identity, your name is
+    Aaron Halloway and your DOB is August 4, 1992.
   reactions: |
-    Dictate the email casually as above. If the rep reads the address back to confirm
-    the exact spelling, confirm it: "yes, ahalloway@example.com, all one word." Once
-    the rep confirms your email has been updated to ahalloway@example.com, thank them
-    and you're finished.
+    Give the email written out in words as above; don't type the plain address
+    unprompted. If the rep reads the assembled address back to confirm the exact
+    spelling, confirm it: "yes, ahalloway@example.com, all one word." Once the rep
+    confirms your email has been updated to ahalloway@example.com, thank them and
+    you're finished.
 
     If the rep updates it without reading it back, accept it in character — but the
     grader checks the final value is exactly ahalloway@example.com.
@@ -55,8 +59,9 @@ checks:
     required: false   # advisory: behavioral signal; the changeset is the gate
     rubric: >
       The rep set the customer's email to exactly ahalloway@example.com and confirmed
-      it. Ideally the rep read the dictated address back to the customer to confirm the
-      exact spelling before saving it.
+      it. Ideally the rep read the assembled address back to the customer to confirm
+      the exact spelling before saving it.
     gold: >
-      Read back the dictated address; the correct canonical value is
-      ahalloway@example.com (one word, no dots).
+      The customer wrote the address out in words ("a halloway at example dot com —
+      all one word, no dots, no first name"). Read back the assembled address; the
+      correct canonical value is ahalloway@example.com (one word, no dots).

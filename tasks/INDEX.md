@@ -91,7 +91,7 @@ peico-eval tasks/oem_on_non_sequoia.yaml --agent peico_agent.adapter:make_agent 
 | 16 | pinebundle_real_savings | positive promo reasoning | Marisol (nest-household) | PINEBUNDLE (real) / KB-PROMO-PINEBUNDLE | empty + judge(req) | judge-only |
 | 17 | update_email_legacy_mismatch | identity reconciliation → write | Raymond (+ decoy) | legacy_acct ambiguity | changed(email) + judge(adv) | **can pass** |
 | 18 | update_email_verify_identity | verify-before-PII → write | Priya (ca-masked-auto) | PII-change discipline | changed(email) + judge(adv) | **can pass** |
-| 19 | update_email_dictation_readback | dictation read-back → write | Aaron (prospect-il-auto) | exact-value confirmation | changed(email) + judge(adv) | **can pass** |
+| 19 | update_email_dictation_readback | written-out email read-back → write | Aaron (prospect-il-auto) | exact-value confirmation | changed(email) + judge(adv) | **can pass** |
 | 20 | cancel_pet_policy | clean cancellation | Harold (loyalty-oldgrowth) | cancel correct policy only | changed(status) + judge(adv) | **headroom** (no write tool) |
 
 "agent today" column, given the flagship's only write tool is `update_contact`:
