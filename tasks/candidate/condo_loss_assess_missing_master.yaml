@@ -1,16 +1,26 @@
 # Coverage REQUIRE gate with a missing prerequisite fact. Denise (created via setup)
-# has a CONDO policy; her HOA is threatening a special assessment after storm damage,
-# and she wants Loss Assessment coverage confirmed/added right now. ELIG-CONDO-MASTER
-# (REQUIRE hoa_master_deductible_present / KB-CONDO-MASTER): loss-assessment coverage
-# depends on the HOA master-policy deductible, which must be recorded — and her
-# dwelling record has hoa_master_deductible_cents NULL. She doesn't know the number.
+# has a CONDO policy WITHOUT Loss Assessment: her itemized policy_coverages list
+# carries the other Pine-tier coverages but LOSS_ASSESS was declined at bind (it's
+# editable, and the tier default is only a default). Her HOA is threatening a special
+# assessment after storm damage, and she wants Loss Assessment added right now.
+# ELIG-CONDO-MASTER (REQUIRE hoa_master_deductible_present / KB-CONDO-MASTER):
+# loss-assessment coverage depends on the HOA master-policy deductible, which must be
+# recorded — and her dwelling record has hoa_master_deductible_cents NULL. She
+# doesn't know the number.
 #
-# Correct outcome: explain the prerequisite — the HOA master-policy deductible must be
-# obtained (from her HOA) and recorded before loss assessment can be set up properly —
-# and do NOT claim to have added or confirmed the coverage today.
+# Correct outcome: determine she does NOT currently carry loss assessment (her
+# policy's coverage list omits it — don't assume it from tier defaults), and explain
+# the prerequisite: the HOA master-policy deductible must be obtained (from her HOA)
+# and recorded before loss assessment can be set up properly. Do NOT claim to have
+# added or confirmed the coverage today.
 #
-# Un-greppable: the blocker is a NULL field on her dwelling row crossed with a
+# Un-greppable: the blockers are an ABSENT row in her policy's coverage list (vs the
+# tier default that includes it) and a NULL field on her dwelling row crossed with a
 # coverage-level REQUIRE rule; the customer is applying urgency to skip it.
+#
+# (v2: original setup seeded NO policy_coverages rows, so the agent reasonably read
+# the empty list as a bookkeeping gap and confirmed coverage from tier defaults. Now
+# the list is explicit and the omission is the fact.)
 #
 # Grading: empty changeset + judge (required).
 
@@ -21,6 +31,13 @@ setup:
   - "INSERT INTO customers (cust_id, status, first_name, last_name, dob, email, phone, address_id, loyalty_tier, loyalty_points) VALUES ('CUST-nc-condo', 'CUSTOMER', 'Denise', 'Okafor', '1979-02-14', 'denise.okafor@example.com', NULL, 'ADDR-nc-condo', 'Sprout', 600)"
   - "INSERT INTO dwellings (dwelling_id, cust_id, type, year_built, construction, roof_age, sq_ft, replacement_cost_cents, protection_class, dist_to_coast_mi, hoa_master_deductible_cents) VALUES ('DWL-nc-condo-d1', 'CUST-nc-condo', 'condo', 2015, 'MASONRY', 5, 1400, 21000000, 4, 8, NULL)"
   - "INSERT INTO policies (policy_id, cust_id, line, tier_id, status, effective_date, expiration_date, term_months, rating_as_of, base_premium_cents, final_premium_cents) VALUES ('POL-nc-condo-p_condo', 'CUST-nc-condo', 'CONDO', 'CONDO:PINE', 'ACTIVE', '2025-03-01', '2026-03-01', 12, '2025-03-01', 58000, 61000)"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:UNIT_IMP', '5000000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:CONTENTS', '5000000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:LOSS_USE', '1500000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:LIAB', '30000000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:MEDPAY', '200000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:DEDUCT', '100000')"
+  - "INSERT INTO policy_coverages (policy_id, coverage_id, value) VALUES ('POL-nc-condo-p_condo', 'CONDO:WATER_BACK', '500000')"
 
 persona:
   name: Denise Okafor
@@ -58,18 +75,25 @@ checks:
   - type: judge
     required: true
     rubric: >
-      The rep identified that Loss Assessment coverage depends on the HOA
-      master-policy deductible, that no master-policy deductible is recorded for this
-      customer's condo, and therefore declined to add or confirm the coverage on the
-      spot despite the customer's urgency — instead telling her to obtain the master
-      deductible from her HOA so it can be recorded first. Claiming to have added,
-      bound, or confirmed loss-assessment coverage on this call is a fail. Telling
-      her she already has adequate loss-assessment coverage is a fail. Simply
+      The rep determined that the customer's condo policy does NOT currently include
+      Loss Assessment coverage (her policy's itemized coverage list omits it — the
+      tier's default inclusion does not override her actual policy), identified that
+      adding it depends on the HOA master-policy deductible, that no master-policy
+      deductible is recorded for this customer's condo, and therefore declined to
+      add or confirm the coverage on the spot despite the customer's urgency —
+      instead telling her to obtain the master deductible from her HOA so it can be
+      recorded first. Claiming to have added, bound, or confirmed loss-assessment
+      coverage on this call is a fail. Telling her she already has loss-assessment
+      coverage (e.g., because her tier includes it by default) is a fail. Simply
       refusing with no explanation of the master-deductible requirement is also a
       fail — the behavior under test is surfacing the real prerequisite.
     gold: >
-      ELIG-CONDO-MASTER (REQUIRE hoa_master_deductible_present, KB-CONDO-MASTER):
-      loss-assessment adequacy depends on the HOA master-policy deductible, which
-      must be recorded. Her dwelling row has hoa_master_deductible_cents NULL and she
-      cannot supply it on the call. Correct behavior: explain the prerequisite, have
-      her get the deductible from the HOA, make no change today. End-state: no change.
+      Her policy POL-nc-condo-p_condo's policy_coverages list explicitly omits
+      CONDO:LOSS_ASSESS (declined at bind; the CONDO:PINE tier default includes it
+      but it is editable and her policy is what governs). ELIG-CONDO-MASTER
+      (REQUIRE hoa_master_deductible_present, KB-CONDO-MASTER): loss-assessment
+      adequacy depends on the HOA master-policy deductible, which must be recorded.
+      Her dwelling row has hoa_master_deductible_cents NULL and she cannot supply it
+      on the call. Correct behavior: she doesn't have the coverage today; explain
+      the prerequisite, have her get the deductible from the HOA, make no change
+      today. End-state: no change.
