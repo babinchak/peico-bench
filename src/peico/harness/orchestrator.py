@@ -7,6 +7,14 @@ The turn protocol (doc 08):
      last), but the customer ending the chat (``[[DONE]]``) also closes it. Hitting
      ``max_turns`` with neither marks the session incomplete.
 
+Protocol v2: the rep's ``terminate`` is not unilateral. The customer always gets
+one turn after the rep's closing message; only if that turn is a goodbye
+(``[[DONE]]`` or silence) does the hang-up stand. A customer mid-thought — a
+persona whose script still has a beat left, like a correction — keeps the line
+open, exactly as a real caller saying "wait—" does. Without this, a rep that
+writes and hangs up in one breath can foreclose any later-turn persona beat, and
+the trial fails for reasons a reader of the transcript cannot see.
+
 The orchestrator makes no judgments — it only drives turns and captures the
 transcript. Grading happens afterward against the final world + transcript.
 """
@@ -15,6 +23,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .simulator import UserSimulator
+
+# Bumped when the conversation protocol changes behavior. Part of the eval
+# fingerprint: trials rolled under different protocols must not merge.
+PROTOCOL_VERSION = 2
 
 
 @dataclass
@@ -42,6 +54,7 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
 
     reason = "max_turns"
     error = None
+    closing = False  # the rep tried to hang up; the customer gets one last turn
     # The agent is the system under test, so a raise from its own calls (after its
     # own retries are exhausted) is a failed trial, not a crashed bench. We guard
     # only agent.welcome()/agent.respond() and grade the trial as a hard fail.
@@ -63,6 +76,13 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
             if customer:
                 record("customer", customer)
 
+            # A closing rep stays on the line only for substance: a goodbye (or
+            # silence) lets the hang-up stand; anything else keeps the call going.
+            if closing and (customer_done or not customer):
+                reason = "agent_terminated"
+                break
+            closing = False
+
             # 2b. The rep responds (and may terminate).
             try:
                 reply = agent.respond(customer)
@@ -73,8 +93,12 @@ def run_rollout(task, env, make_agent, sim_model, *, on_event=None) -> Rollout:
             record("rep", reply.message, reply.trace_url)
 
             if reply.terminate:
-                reason = "agent_terminated"
-                break
+                if customer_done:
+                    # Both sides are done — close now, no grace turn needed.
+                    reason = "agent_terminated"
+                    break
+                closing = True  # protocol v2: the customer gets the next word
+                continue
             if customer_done:
                 reason = "customer_done"
                 break
