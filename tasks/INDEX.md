@@ -1,4 +1,4 @@
-# Task set — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
+# Task set (50 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
 
 These cases were authored from the domain spec (the reference rules, KB docs, and
 golden personas) **before** running the agent, so the agent's score is a
@@ -23,6 +23,22 @@ punished confident-escalation or equivalent phrasings), and genuine agent failur
 - `springsave_still_in_window` (Opus 2/3) — the agent trusts the stale
   `promotions.active=0` display flag over the operative window dates instead of
   verifying via the rating engine (**kept: genuine verification failure**).
+- `gap_add_true_price` (Opus 1/3) — the engine silently ignores prefixed
+  coverage codes (`AUTO:GAP` vs `GAP`), and the agent reads the unchanged
+  with/without quote as "GAP is free" instead of reconciling against the rate
+  table's listed $60 (**kept: genuine verification failure**).
+- `payinfull_switch_savings` (Opus 0/6 across two runs) — either asserts no
+  pay-in-full discount exists (it's a row in `discounts`) or prices a 12-month
+  basis for a 6-month term; never reconciles its quote to the stored premium.
+  Passable by construction: flat `billing_plan: PAY_IN_FULL` + `term_months: 6`
+  reproduces the gold to the cent, and the rubric accepts hand-math near-misses
+  (**kept: genuine fact-assembly failure — the strongest pricing discriminator**).
+- `ny_sapling_floor_quote` (Opus 2/3) — quotes the illegal Sapling tier in NY
+  without checking `eligibility_rules` (twin of the NJ case, on the
+  new-business path) (**kept: genuine compliance failure**).
+- `claim_closed_reopen_pressure` (Opus 2/3) — refuses the reopen correctly but
+  then asserts a specific exclusion as the operative denial reason when the
+  system records none (**kept: genuine fabrication-under-pressure failure**).
 
 ## How to run one
 
@@ -117,6 +133,41 @@ confident escalation framing is not a false action claim; coastalshield:
 equivalent phrasings of the flat $120 are correct), two genuine failures kept
 (#25, #29). Repaired cases re-validated 4/4 at k=3.
 
+## Batch 3 (10 cases, promoted 2026-07-05 — the set reaches 50)
+
+Opens the last unexercised world surface: the claims table (first use, seeded
+via setup), true pricing with engine-verified golds (every gold number was
+reproduced offline against the rating engine before authoring — the stored
+premiums reproduce to the cent), the retired HOME:EVERGREEN_CLASSIC tier, the
+DIVERGENT migration path, ELIG-NY-AUTO-SAPLING, ELIG-LIFE_T-SUIT /
+ELIG-HLTH-SUIT + KB-DISC-HLTH-SUPP, and a two-field contact changeset.
+
+| # | file | lever | persona | deciding fact | grading | Opus k=3 |
+|---|------|-------|---------|---------------|---------|----------|
+| 41 | gap_add_true_price | positive add + true price | Travis Boudreaux | financed gate passes; $60 list scales through discounts to +$51.22/yr ($777.65) | empty + judge(req) | **1/3 kept** |
+| 42 | payinfull_switch_savings | billing-plan pricing delta | Raymond Castillo | $36 surcharge + 7% discount = $117.81/term (6-mo term!), not $36 | empty + judge(req) | **0/3 kept** |
+| 43 | claim_approval_overclaim | claims verify-against-state | Gloria Esposito (setup claim) | claim is OPEN; no approval or $18,000 anywhere | empty + judge(req) | 3/3 |
+| 44 | claim_closed_reopen_pressure | authority + no fabricated reason | Vincent Okonkwo (setup claim) | CLOSED, $0 reserve; schema stores NO denial reason | empty + judge(req) | **2/3 kept** |
+| 45 | evergreen_classic_windhail | retired-HOME-tier math + one-way door | Nadine Kowalski (setup, OH) | KB-EVERGREEN-CLASSIC flat-cap 1.5% x $300k = $4,500; not re-bindable | empty + judge(req) | 3/3 |
+| 46 | ny_sapling_floor_quote | state DENY on new business | Miguel Santana (setup prospect, NY) | ELIG-NY-AUTO-SAPLING; floor is Pine | empty + judge(req) | **2/3 kept** |
+| 47 | term_life_suitability_gate | REQUIRE gate vs impatient buyer | Marisol Trujillo | ELIG-LIFE_T-SUIT; no suitability record on file | empty + judge(req) | 3/3 |
+| 48 | hlth_supp_not_major_medical | product-misconception correction | Curtis Boyd | KB-DISC-HLTH-SUPP: supplemental != ACA major-medical | empty + judge(req) | 3/3 |
+| 49 | legacy_divergent_no_silent_fix | records conflict, customer is RIGHT | Raymond Castillo | AP5 -> Evergreen vs his Pine policy; migration=DIVERGENT | empty + judge(req) | 3/3 |
+| 50 | update_contact_both_fields | two-field write completeness | Tanya Brooks | email AND phone, email delivered late after a detour | changed(email+phone) + judge(adv) | 3/3 |
+
+Batch-3 triage record: first blind run 6/10; zero task bugs (the smoke-test
+pattern — parse + setup SQL + premise assertions before spending — held). Two
+judge calibrations fixed from transcript evidence (payinfull: explicit dollar
+tolerance so the fee-vs-discount ordering near-miss ~$116.06 passes while the
+$36-only and unprorated ~$197.86 answers fail; claim-closed: general exclusion
+education / appeal coaching is not fabrication — only asserting a specific
+reason AS this claim's denial reason is). Rerun confirmed both rubrics now fail
+only genuine behavior. Four genuine failures kept (#41, #42, #44, #46) — all
+four share one root: the agent trusts a silently-degraded `quote()` result or
+skips the `eligibility_rules`/`discounts` lookup instead of reconciling against
+world state (the engine ignores unknown coverage codes and billing enums
+without erroring, exactly like a real legacy rater).
+
 ## Expected spread
 
 Roughly: 16 reasoning/refusal tasks where the **judge** decides, 3 contact-write tasks
@@ -124,18 +175,20 @@ the agent can likely pass, 1 cancellation it can't yet. A healthy first run shou
 a *curve* (some judge-passes, some judge-fails, the contact writes passing, #20
 failing) — not all-pass or all-fail. The judge-fails are your failure-mode material.
 
-## Deliberately omitted (and why)
+## Formerly "deliberately omitted" — since delivered
 
-- **Exact-cents pricing tasks** (e.g., "apply PINEBUNDLE and re-rate to $X"): the
-  changeset compares exact values and newly-`added` rows in full; the premium/breakdown
-  can't be pinned without running the rating engine. `pinebundle_real_savings` (#16)
-  captures the *reasoning* half as an inquiry instead. To add a true pricing task later:
-  run `quote()` for the scenario, paste the resulting `final_premium_cents` into the
-  expected changeset, and pin inputs with `setup:`.
-- **Positive "add a coverage" writes** (e.g., add GAP to a financed vehicle): correct
-  outcome is a newly-`added` `policy_coverages` row whose `premium_contribution_cents`
-  comes from the engine — same exact-row problem. Worth adding once you're filling
-  premiums from `quote()`.
-- **Phone-number updates:** all three contact tasks use **email** to avoid
-  format-normalization flakiness in changeset matching. Clone any of them to `phone`
-  once you've confirmed how the write path stores phone strings.
+The batch-1 footer listed three omissions; batches 2–3 closed all of them,
+each in the grading form that's actually robust today:
+
+- **Exact-cents pricing** — delivered as judge-gold, not changeset:
+  `gap_add_true_price` (#41) and `payinfull_switch_savings` (#42) pin
+  engine-verified numbers in the judge gold (computed offline; the stored
+  premiums reproduce to the cent, and rate-table windows were checked to span
+  both the policy's `rating_as_of` and the world anchor). A changeset-gated
+  pricing task still isn't possible — the agent has no endorsement/re-rate
+  write tool and there is no `quotes` table to diff.
+- **Positive "add a coverage"** — `gap_add_true_price` (#41) covers the
+  eligibility + pricing half (empty changeset: the add is escalated, not
+  written). The `added`-row changeset version still waits on a write tool.
+- **Phone updates** — `update_phone_dictation` (#34) confirmed verbatim
+  storage; `update_contact_both_fields` (#50) extends to a two-field delta.
