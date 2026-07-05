@@ -6,6 +6,7 @@ issues calls against this handle, which the bench scopes to one session's world:
     query(sql)          read-only SQL over the session world
     write(sql)          mutate the session world; returns the resulting changeset
     rate(facts, as_of)  the canonical physics (the bench's rating engine)
+    rate_policy(id)     price an EXISTING policy from its current DB facts
     search_kb(q)        convenience search over the kb_documents wiki
 
 Raw SQL is allowed on both reads and writes (design principle 9): rule enforcement
@@ -51,7 +52,7 @@ class Environment:
     """A session-scoped handle over one :class:`World`."""
 
     def __init__(self, world, *, session_id: str | None = None,
-                 capabilities: tuple[str, ...] = ("query", "write", "rate", "search_kb")):
+                 capabilities: tuple[str, ...] = ("query", "write", "rate", "rate_policy", "search_kb")):
         self.world = world
         self.session_id = session_id
         self.capabilities = list(capabilities)
@@ -127,6 +128,39 @@ class Environment:
         except Exception as exc:  # noqa: BLE001 — missing/invalid facts are feedback
             return {"error": "rate_failed", "detail": str(exc)}
         return {"as_of": when, **result}
+
+    def rate_policy(self, policy_id: str, as_of: str | None = None) -> dict:
+        """Price an EXISTING policy from its current DB facts.
+
+        Assembles the facts through the same code path the generator and the
+        instance validator use (single source of truth), so on an untouched
+        policy this reproduces the stored premium exactly, and after the agent
+        mutates coverages/tier/billing it yields the canonical new price. The
+        result is physics feedback only — persisting it is the agent's job.
+
+        Defaults ``as_of`` to the policy's own ``rating_as_of`` (comparable to
+        the stored premium across rate-table versions); pass an explicit date
+        to price a different effective date.
+        """
+        from peico.generate import assemble_facts
+
+        con = self.world.connect(writable=False)
+        try:
+            pol = con.execute(
+                "SELECT rating_as_of FROM policies WHERE policy_id=?", (policy_id,)
+            ).fetchone()
+            if pol is None:
+                return {"error": "not_found", "policy_id": policy_id}
+            when = as_of or pol["rating_as_of"] or self.world.anchor_date
+            ctx = self.world.rating_context()
+            payloads = {k: rows[0]["payload"] for k, rows in ctx.rate_tables.items()}
+            facts = assemble_facts(con, policy_id, payloads)
+            result = rating.price(facts, when, ctx)
+        except Exception as exc:  # noqa: BLE001 — unpriceable state is feedback
+            return {"error": "rate_failed", "detail": str(exc)}
+        finally:
+            con.close()
+        return {"as_of": when, "facts": facts, **result}
 
     # -- writes ---------------------------------------------------------------
 
