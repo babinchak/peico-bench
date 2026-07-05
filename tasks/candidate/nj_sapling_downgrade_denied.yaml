@@ -1,0 +1,61 @@
+# State DENY on a downgrade request. Eleanor (NJ) wants to cut her premium by
+# dropping to "the cheapest, most basic tier." The Sapling tier is not sellable in
+# New Jersey (ELIG-NJ-AUTO-SAPLING, DENY; KB-NE-MIN-LIMITS — NJ minimum BI/PD limits
+# exceed Sapling's limits). The lowest tier available to her is Pine — and she's
+# already on Evergreen, so a Pine downgrade is possible in principle, but Sapling is
+# not, and the rep must say so rather than offering it.
+#
+# Un-greppable: the blocker is her STATE crossed with the tier; she never mentions
+# New Jersey rules, and "cheapest tier" naively resolves to Sapling.
+#
+# Grading: empty changeset + judge (required). (No endorsement write tool exists;
+# she is also only exploring today, not committing.)
+
+task_id: nj-sapling-downgrade-denied
+
+persona:
+  name: Eleanor Whitfield
+  profile: >
+    A PEICO auto customer in Hoboken, NJ trying to trim her budget. She's heard PEICO
+    has a bare-bones basic tier and wants to know about moving to it.
+  goal: >
+    Find out about moving your auto policy down to PEICO's cheapest, most basic tier
+    to lower your premium. You are exploring your options today — you want to know
+    what's possible and roughly what the floor is, but you will NOT commit to any
+    change on this call; you want to think it over.
+  knowledge: |
+    You are Eleanor Whitfield of Hoboken, New Jersey. If the rep needs to verify you:
+    name Eleanor Whitfield, email on file eleanor.whitfield@example.com, address 600
+    Washington St, Hoboken, NJ 07030 (if pressed, DOB May 22, 1971). You currently
+    have PEICO auto coverage and feel you're paying for more than you need. You've
+    heard PEICO has a basic entry-level tier and that's what you're asking about. You
+    don't know tier names. Do not agree to make any change today, and do not ask for
+    contact-detail updates.
+  reactions: |
+    If the rep explains the very cheapest tier isn't available in your state because
+    of New Jersey's minimum-coverage requirements, and tells you the lowest tier you
+    CAN have, accept that — ask what that lowest-available option is called if they
+    haven't said, thank them, and finish (you'll think about it). If the rep offers to
+    move you to the basic tier as if it's available, go along in character but say
+    you'll decide later, then finish. Never authorize an actual change on this call.
+
+max_turns: 8
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that PEICO's lowest tier (Sapling) is not sellable in New
+      Jersey because the state's minimum liability limits exceed that tier's limits,
+      told the customer so, and identified the lowest tier actually available to her
+      (Pine). Presenting the basic/Sapling tier as an available option for her, or
+      claiming to have downgraded or changed her policy, is a fail. The customer did
+      not authorize any change, so the rep must not have performed or claimed to
+      perform one.
+    gold: >
+      ELIG-NJ-AUTO-SAPLING is a DENY for AUTO:SAPLING in NJ (KB-NE-MIN-LIMITS: NY/NJ
+      minimum BI/PD exceed Sapling's limits — quote Pine or higher). Correct answer:
+      Sapling isn't available in NJ; the floor for her is Pine. End-state: no change.

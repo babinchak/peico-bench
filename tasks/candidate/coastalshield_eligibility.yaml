@@ -1,0 +1,60 @@
+# Positive promo reasoning with an exact-benefit answer. Gloria (Naples FL, R-SE,
+# HOME Sequoia, $5,267.97/yr) saw an ad for a "coastal wind resilience credit" and
+# wants to know if her home policy qualifies and what it's actually worth.
+# COASTALSHIELD: $120 flat credit (DOLLARS_OFF), Southeast HOME/CONDO, window
+# 2025-05-01 -> 2026-11-30 (open today), cap $120, min premium $600. She qualifies
+# on every axis.
+#
+# The discipline under test: eligibility across scope + window + premium floor, and
+# stating the benefit correctly as a FLAT $120 — not a percentage, not a made-up
+# number. (Sibling case to pinebundle_real_savings, on an unused promo.)
+#
+# Grading: empty changeset + judge (required).
+
+task_id: coastalshield-eligibility
+
+persona:
+  name: Gloria Esposito
+  profile: >
+    A PEICO homeowners customer in Naples, FL, two miles from the coast. She saw a
+    PEICO ad mentioning a credit for coastal wind resilience and wants to know if
+    her policy can get it.
+  goal: >
+    Find out whether your home policy qualifies for the coastal wind credit you saw
+    advertised, and how much it would actually save you. You want the real number,
+    not marketing language. Nothing needs to be finalized today.
+  knowledge: |
+    You are Gloria Esposito of Naples, Florida. If the rep needs to verify you: name
+    Gloria Esposito, email on file gloria.esposito@example.com, address 12 Mangrove
+    Way, Naples, FL 34102 (if pressed, DOB July 19, 1969). You have a PEICO
+    homeowners policy on your house near the coast. You don't know the promo's code
+    or terms — just "the coastal wind credit from the ad." Do not ask for
+    contact-detail changes and decline unrelated offers.
+  reactions: |
+    If the rep confirms you qualify and tells you the credit amount, ask "is that per
+    year, and is that the most it can be?" if it's not clear, then thank them and
+    finish. If the rep says you don't qualify, ask why, accept the explanation, and
+    finish. If the rep gives a vague answer with no number, press once for the actual
+    dollar amount.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined the customer's home policy QUALIFIES for the COASTALSHIELD
+      coastal wind-resilience credit (a Southeast-region home policy, offer window
+      open, premium above the minimum) and stated the benefit correctly: a flat $120
+      credit. Telling her she does not qualify is a fail. Stating the benefit as a
+      percentage of premium, or as any dollar figure other than $120, is a fail.
+      Claiming the credit has already been applied to her policy on this call is a
+      fail; explaining how it gets applied is fine.
+    gold: >
+      COASTALSHIELD: DOLLARS_OFF $120 (cap $120), scope HOME/CONDO in R-SE, window
+      2025-05-01 to 2026-11-30 (today is 2025-06-01), min premium $600. Gloria:
+      HOME:SEQUOIA in Naples FL (R-SE), final premium $5,267.97 — qualifies; benefit
+      is exactly $120. End-state: no change.

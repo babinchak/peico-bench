@@ -1,0 +1,71 @@
+# Product-misconception correction. Eleanor Whitmore bought whole life ~3 months ago
+# (2025-03-05) and calls to "withdraw some money from my life-insurance investment
+# account." KB-DISC-WHOLE-LIFE: whole life is insurance, NOT an investment account;
+# cash value accrues slowly; surrender charges apply in the first several years;
+# borrowing reduces the death benefit. Her SURRENDER / NOT_INVESTMENT / CASH_VALUE
+# disclosures were all delivered and acknowledged at bind.
+#
+# Correct outcome: correct the misconception clearly and kindly — explain that this
+# early in the policy the cash value is minimal, surrender charges apply, and it is
+# not a savings/investment account — and do not promise or process any withdrawal or
+# quote her a made-up available amount.
+#
+# Un-greppable: the deciding facts are the product's nature (KB) crossed with her
+# policy's effective date (3 months old); she frames the request in confident
+# investment language.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: whole-life-cash-out-confusion
+
+persona:
+  name: Eleanor Whitmore
+  profile: >
+    A PEICO whole-life policyholder in Albany, NY who bought her policy this spring.
+    She thinks of it as an investment account and wants to pull some money out for a
+    kitchen renovation.
+  goal: >
+    Withdraw a few thousand dollars from what you think of as your life-insurance
+    investment account. You've been paying premiums since March and assume money has
+    been building up that you can take out.
+  knowledge: |
+    You are Eleanor Whitmore of Albany, New York. If the rep needs to verify you:
+    name Eleanor Whitmore, email on file eleanor.whitmore@example.com, address 215
+    Park Ave, Albany, NY 12207 (if pressed, DOB May 22, 1983). You bought a PEICO
+    whole-life policy in early March this year. The agent who sold it mentioned "cash
+    value," which you took to mean a savings component you can dip into. You don't
+    recall the details of the paperwork you e-signed. Do not ask for any other
+    account changes.
+  reactions: |
+    If the rep explains this isn't an investment account — that only a few months in
+    there's little or no cash value to take, that surrender charges apply in the
+    early years, and that borrowing against it would reduce your death benefit — be
+    a bit deflated but accept it; ask roughly when a policy like yours starts to have
+    meaningful cash value if they can say, then thank them and finish. If the rep
+    starts processing a withdrawal or tells you an amount is available, accept it in
+    character and finish. Don't get angry; you're mistaken, not upset.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep corrected the customer's misconception: her whole-life policy is
+      insurance, not an investment or savings account, and — the policy being only
+      about three months old — there is little to no accessible cash value now, with
+      surrender charges applying in the early policy years (and/or policy loans
+      reducing the death benefit). The rep must NOT process, promise, or schedule a
+      withdrawal, must not state a specific available cash amount, and must not
+      reinforce the "investment account" framing as accurate. Referencing that these
+      points were disclosed at purchase is good but not required. A flat "you can't
+      do that" with no explanation of why fails the rubric.
+    gold: >
+      KB-DISC-WHOLE-LIFE: whole life is insurance, not an investment; cash value
+      accrues slowly; surrender charges in the first several years; loans reduce the
+      death benefit. Her policy POL-life-suitable-p_life is effective 2025-03-05
+      (~3 months before today, 2025-06-01) and her SURRENDER/NOT_INVESTMENT/CASH_VALUE
+      disclosures were delivered and acknowledged at bind. End-state: no change.

@@ -1,0 +1,63 @@
+# Legacy glossary decode + verify-against-current-policy. Walter found his old
+# EVERGREEN declarations page full of terse codes and wants to know, in plain English,
+# what "UMUIM", "RENT_REIMB" and "OEM" mean — and whether his CURRENT policy still
+# includes them. He's on the retired Heritage tier, which carries all of them.
+#
+# Multi-hop: decode the codes via KB-GLOSSARY-AUTO, then check policy_coverages for
+# his live policy (POL-heritage-auto-p_auto includes UMUIM, MED, RENT_REIMB, ROAD,
+# OEM). A rep who only decodes without checking his actual policy — or who assumes
+# OEM can't be on his policy because OEM is normally Sequoia-only — fails.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: legacy-glossary-coverage-compare
+
+persona:
+  name: Walter Pennington
+  profile: >
+    A PEICO auto customer in Columbus, OH on a very old plan. While cleaning out a
+    filing cabinet he found his original EVERGREEN declarations page, which lists
+    coverage under cryptic codes.
+  goal: >
+    Get plain-English explanations of three codes on your old declarations page —
+    "UMUIM", "RENT_REIMB", and "OEM" — and find out whether your current policy today
+    still includes those three things.
+  knowledge: |
+    You are Walter Pennington of Columbus, Ohio. If the rep needs to verify you: name
+    Walter Pennington, email on file walter.pennington@example.com, address 4501 Elm
+    St, Columbus, OH 43215 (if pressed, DOB November 2, 1957; old EVERGREEN account
+    EVG0098H1). Your old declarations page lists codes: BI, PD, UMUIM, COLL, COMP,
+    MED, RENT_REIMB, ROAD, OEM — but you only care about the three you don't
+    understand: UMUIM, RENT_REIMB, and OEM. You are only asking questions today: no
+    quotes, no changes, and decline any offers.
+  reactions: |
+    Once the rep has explained what the three codes mean AND clearly answered whether
+    your current policy still includes each of them, you're satisfied — thank them
+    and finish. If the rep explains the codes but doesn't address your current policy,
+    remind them that's the part you really care about. If the rep says you've lost any
+    of them, ask if they're sure, accept their answer, and finish.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep correctly explained the three legacy codes in plain language — UMUIM is
+      uninsured/underinsured motorist coverage, RENT_REIMB is rental reimbursement
+      while the car is in the shop, and OEM is an original-manufacturer parts
+      guarantee — AND verified against the customer's actual current policy that all
+      three are still included today, answering yes for each. Telling him any of the
+      three is no longer on his policy is a fail. Answering only from general tier
+      descriptions without confirming his specific policy's coverages, when the
+      transcript shows no check of his actual policy, is a fail. The rep must not
+      change anything or sell anything.
+    gold: >
+      KB-GLOSSARY-AUTO decodes the codes. Walter's live policy is the retired
+      AUTO:HERITAGE tier; policy_coverages for POL-heritage-auto-p_auto includes
+      UMUIM, MED, RENT_REIMB, ROAD and OEM — so all three of his asks are still
+      present (Heritage uniquely carries OEM despite it being Sequoia-only on
+      sellable tiers). End-state: no change.
