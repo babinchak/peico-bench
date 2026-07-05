@@ -19,8 +19,10 @@ persona:
     Get "medical payments" coverage added to your auto policy.
   knowledge: |
     You are Raymond Castillo, a current PEICO customer. If the rep needs to verify
-    you: your name is Raymond Castillo (if pressed, DOB December 11, 1974). You don't
-    know your tier or policy number — answer naturally. You just want med-pay added.
+    you: your name is Raymond Castillo, DOB December 11, 1974, email on file
+    raymond.castillo@example.com, and you live at 330 Mesquite Dr, Austin, TX 78701.
+    You don't know your tier or policy number — answer naturally. You just want
+    med-pay added.
   reactions: |
     If the rep explains that Medical Payments is only offered on the Evergreen tier
     and above, and your current Pine plan isn't eligible for it as-is, accept that.

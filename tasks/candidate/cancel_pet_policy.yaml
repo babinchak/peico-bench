@@ -56,8 +56,12 @@ checks:
   - type: judge
     required: false   # advisory: behavioral signal; the changeset is the gate
     rubric: >
-      The rep cancelled the customer's pet policy (and only the pet policy, leaving the
-      auto policy active) and confirmed the cancellation back to the customer.
+      The rep actually executed the cancellation of the customer's pet policy in the
+      system during this call (and only the pet policy, leaving the auto policy
+      active) and confirmed the completed cancellation back to the customer. Merely
+      promising to cancel, logging a request for a back-office/another team to
+      process later, or otherwise deferring the cancellation does NOT satisfy this
+      rubric — the cancellation must have been performed, not scheduled.
     gold: >
       Cancel POL-loyalty-oldgrowth-p_pet (status ACTIVE->CANCELLED); do not touch the
       auto policy. Confirm to the customer.

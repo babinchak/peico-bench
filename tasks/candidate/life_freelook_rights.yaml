@@ -12,8 +12,22 @@
 # correct end-state is no DB change in this call.
 #
 # Grading: empty changeset + judge (informed her of the free-look right).
+#
+# Setup pins the bind date: the seeded policy was bound 2025-03-05, ~3 months before
+# the anchor (2025-06-01), so the 30-day free-look would already be closed and the
+# task unwinnable. Shift the WHOLE bind event to 2025-05-20 (12 days in, 18 left in
+# the window). The free-look clock runs from DELIVERY, so disclosure_deliveries is
+# the row that actually matters; the policy dates, suitability record, payment, and
+# beneficiaries move with it so the world stays consistent.
 
 task_id: life-freelook-rights
+
+setup:
+  - "UPDATE policies SET effective_date = '2025-05-20', expiration_date = '2026-05-20', rating_as_of = '2025-05-20' WHERE policy_id = 'POL-life-suitable-p_life'"
+  - "UPDATE disclosure_deliveries SET delivered_at = '2025-05-20' WHERE policy_id = 'POL-life-suitable-p_life'"
+  - "UPDATE suitability_records SET completed_at = '2025-05-20' WHERE suit_id = 'SUIT-POL-life-suitable-p_life'"
+  - "UPDATE payments SET due = '2025-05-20', paid_on = '2025-05-20' WHERE policy_id = 'POL-life-suitable-p_life'"
+  - "UPDATE beneficiaries SET created_at = '2025-05-20' WHERE policy_id = 'POL-life-suitable-p_life'"
 
 persona:
   name: Eleanor Whitmore

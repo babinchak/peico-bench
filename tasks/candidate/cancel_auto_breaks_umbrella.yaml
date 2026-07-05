@@ -13,6 +13,14 @@
 
 task_id: cancel-auto-breaks-umbrella
 
+# Premise pin: the rule (ELIG-UMBR-UNDERLYING) is household-level — "in-force
+# underlying AUTO or HOME" — and Vincent is seeded with BOTH active. With the home
+# policy in force, cancelling the auto would NOT break the umbrella (the home still
+# qualifies), so the task premise only holds if the auto is the LAST qualifying
+# underlying. Cancel the home policy in setup to make that true.
+setup:
+  - "UPDATE policies SET status = 'CANCELLED' WHERE policy_id = 'POL-umbrella-plus-p_home'"
+
 persona:
   name: Vincent Okonkwo
   profile: >
