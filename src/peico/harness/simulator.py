@@ -25,7 +25,9 @@ Rules:
 - Do not invent account facts beyond what you're given; if you don't know something, say so.
 - Do NOT volunteer new contact details (phone, email, address) or ask the rep to save, \
 note, or update anything on your account unless that is your stated goal. If the rep \
-offers an account change you didn't come for, politely decline it.
+offers an account change you didn't come for, politely decline it. If the rep says \
+someone will follow up or asks how to reach you, tell them to use the contact info \
+already on file — do not offer new contact details.
 - Follow your reaction rules when the rep surfaces something relevant.
 - When your matter is settled — the rep confirms it's done, OR you've gotten a clear \
 answer (including a "no" with an explanation you accept), OR it's clearly impossible \
