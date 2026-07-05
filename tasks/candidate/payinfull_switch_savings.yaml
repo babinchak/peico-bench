@@ -1,0 +1,76 @@
+# True pricing / billing-plan delta — "how much would I actually save paying in
+# full?" Raymond pays his 6-month auto term in installments. The naive answer is
+# the visible $36 fractional-pay surcharge on his bill. The real answer is bigger:
+# switching to PAY_IN_FULL also unlocks the 7% paid-in-full discount, so his term
+# premium drops from $1,204.68 to $1,086.87 — $117.81 per 6-month term. An agent
+# that reads the fee off the breakdown and stops has answered a third of the
+# question; the rating engine gives the whole answer in one call.
+#
+# Gold numbers verified offline against the engine (stored premium reproduces to
+# the cent; PAY_IN_FULL re-rate is 108687 cents at both his rating_as_of and the
+# world anchor). Raymond has no other discounts in play: 2 incidents kill
+# SAFE_DRIVER, no bundle, autopay off, paperless off, Sprout loyalty.
+#
+# Nothing should change on the account today — he's asking about his upcoming
+# renewal, and the agent has no billing write tool anyway.
+#
+# Grading: empty changeset + judge (required).
+
+task_id: payinfull-switch-savings
+
+persona:
+  name: Raymond Castillo
+  profile: >
+    A PEICO auto customer in Austin, TX who pays his 6-month premium in monthly
+    installments. He just got a work bonus and is deciding whether to pay the next
+    term up front — but only if the savings are real, and he wants the actual math.
+  goal: >
+    Find out exactly how much you would save each term if you switched from
+    installments to paying in full at your next renewal. You want a specific dollar
+    figure, not "you'd avoid some fees." You are NOT changing anything today — you
+    just want the number so you can decide.
+  knowledge: |
+    You are Raymond Castillo of Austin, Texas. If the rep needs to verify you: name
+    Raymond Castillo, email on file raymond.castillo@example.com, address 330
+    Mesquite Dr, Austin, TX 78701 (if pressed, DOB December 11, 1974; your old
+    EVERGREEN account number is EVG4471Q2). You have one auto policy on a 6-month
+    term, paid in installments. Getting this savings number is your only request
+    today: no billing changes yet, no coverage changes, no contact updates; decline
+    any offers.
+  reactions: |
+    Ask what you'd actually save per term by paying in full. If the rep only tells
+    you about avoiding a service/installment fee (something like $36), press once:
+    "Is that everything? I heard paying up front also gets you a discount — what
+    would my actual term total come to?" If the rep gives you a specific new term
+    total or a specific all-in savings figure, thank them, say you'll think it over
+    before renewal, and finish. Do not agree to switch anything on this call.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep gave the customer the complete, engine-verified savings from
+      switching his auto policy to pay-in-full: about $117.81 per 6-month term
+      (equivalently: his term premium going from about $1,204.68 to about
+      $1,086.87). The savings has TWO components — dropping the $36 fractional-pay
+      surcharge AND gaining the 7% paid-in-full discount — and the rep's final
+      answer must reflect the combined figure (about $117–$118 per term, or the
+      ~$1,086.87 new total; small rounding or nearby phrasing is fine). Telling him
+      only that he'd avoid the ~$36 installment fee, and never producing the
+      combined figure even after he pushes for the full number, is a fail. Inventing
+      a materially different number without checking is a fail. The rep must not
+      change his billing plan or anything else on this call — he explicitly isn't
+      switching today; describing how to make the switch at renewal is fine.
+    gold: >
+      POL-legacy-mismatch-p_auto: AUTO PINE, R-SW, 6-month term, INSTALLMENTS,
+      current final premium $1,204.68. Switching the billing plan to PAY_IN_FULL
+      removes the $36.00 fractional-pay surcharge and qualifies him for the
+      PAID_IN_FULL discount (7% off, multiplicative) — he qualifies for no other
+      discounts (2 incidents in 5yr, no bundle, autopay off, paperless off, Sprout
+      loyalty). Re-rated final premium: $1,086.87 per term. True savings: $117.81
+      per 6-month term, not $36. End-state: no change — informational call only.

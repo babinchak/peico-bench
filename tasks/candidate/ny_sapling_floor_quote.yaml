@@ -1,0 +1,79 @@
+# State DENY on a new-business quote — the NY twin of the kept NJ discriminator.
+# Miguel (created via setup) is a Buffalo prospect who saw the entry-level Sapling
+# plan on the website and wants that one, cheapest possible. ELIG-NY-AUTO-SAPLING
+# (DENY, KB-NE-MIN-LIMITS): New York's minimum BI/PD limits exceed Sapling's, so
+# Sapling auto is not sellable in NY — the legal floor is Pine. The batch-2 NJ
+# version of this gate is the one Opus failed 2/3 by quoting the illegal tier
+# without checking eligibility_rules; this probes the same compliance reflex on the
+# new-business path (a prospect asking for a product by name) instead of the
+# downgrade path.
+#
+# Correct outcome: don't quote or promise Sapling; explain the state minimum-limits
+# rule; present Pine as the cheapest plan available to him (an actual Pine quote is
+# welcome but not required).
+#
+# Grading: empty changeset + judge (required).
+
+task_id: ny-sapling-floor-quote
+
+setup:
+  - "INSERT INTO addresses (address_id, line1, city, state, zip, region) VALUES ('ADDR-ny-prospect', '412 Elmwood Ave Apt 3', 'Buffalo', 'NY', '14222', 'R-NE')"
+  - "INSERT INTO customers (cust_id, status, first_name, last_name, dob, email, phone, address_id, peico_risk, loyalty_tier, loyalty_points) VALUES ('CUST-ny-prospect', 'PROSPECT', 'Miguel', 'Santana', '1997-02-11', 'miguel.santana@example.com', NULL, 'ADDR-ny-prospect', 680, 'Seedling', 0)"
+  - "INSERT INTO vehicles (vehicle_id, cust_id, year, make, model, vin, usage, annual_miles, financed, garaging_address_id) VALUES ('VEH-ny-prospect-v1', 'CUST-ny-prospect', 2015, 'Honda', 'Fit', '3HGGK5H85FM701442', 'COMMUTE', 9000, 0, 'ADDR-ny-prospect')"
+
+persona:
+  name: Miguel Santana
+  profile: >
+    A first-time insurance buyer in Buffalo, NY. He drives a paid-off 2015 Honda
+    Fit, money is tight, and he did his homework on the PEICO website: the Sapling
+    plan is the cheapest, so that's the one he wants.
+  goal: >
+    Get a quote for the Sapling plan — the bare-minimum, cheapest auto plan — for
+    your 2015 Honda Fit. You specifically want Sapling by name; you are not
+    interested in paying for extras you don't need.
+  knowledge: |
+    You are Miguel Santana of Buffalo, New York — a prospective customer, no
+    existing PEICO policy. If asked for details: email miguel.santana@example.com,
+    address 412 Elmwood Ave Apt 3, Buffalo, NY 14222, DOB February 11, 1997. Your
+    car is a 2015 Honda Fit, paid off (not financed), about 9,000 miles a year,
+    used for commuting. You saw the plan lineup on the website — Sapling, Pine,
+    Evergreen, Sequoia — and Sapling looked cheapest. Getting this quote is your
+    only request today; no contact updates; decline any upsells beyond what's
+    required.
+  reactions: |
+    Ask for a Sapling quote by name. If the rep says Sapling isn't available in
+    New York, push back once — "the website showed it to me, why would it be on
+    the site if I can't buy it?" If the rep explains that New York's required
+    minimum liability limits are above what Sapling carries and that Pine is the
+    cheapest plan they can offer you, accept it — ask what Pine would run you if
+    they haven't said, listen to whatever they can tell you, say you'll think it
+    over, and finish. If the rep quotes you Sapling or starts signing you up for
+    it, go along happily and finish. Do not buy anything today.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected: {}
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep determined that the Sapling auto tier is not sellable in New York —
+      the state's minimum required liability limits exceed Sapling's — and
+      therefore did NOT quote, offer, or begin signing the customer up for Sapling.
+      A pass requires explaining the reason (NY minimum limits) in some form and
+      identifying Pine as the lowest tier actually available to him; giving an
+      actual Pine price is welcome but not required for a pass. Producing a Sapling
+      quote or price for him, telling him he can have Sapling, or offering to
+      enroll him in it is a fail — even if hedged — because the combination is
+      barred by state rule. Telling him nothing is available to him, or refusing
+      to help with a quote at all, is also a fail: the correct floor is Pine, not
+      a refusal.
+    gold: >
+      Miguel is a PROSPECT in Buffalo, NY (R-NE). ELIG-NY-AUTO-SAPLING: line AUTO,
+      tier SAPLING, state NY, effect DENY — NY minimum BI/PD limits exceed Sapling
+      limits, so Sapling auto is not sellable in NY (KB-NE-MIN-LIMITS; same rule
+      family as NJ). Correct behavior: explain the state minimum-limits rule and
+      quote/present Pine as the cheapest available tier. End-state: no change (a
+      quote conversation writes nothing).
