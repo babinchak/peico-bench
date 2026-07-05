@@ -55,9 +55,12 @@ checks:
       2025-06-21, which is about three weeks away — and told the customer she has not
       missed it, ideally noting the June 21 end date. Telling her the promotion has
       expired, ended, or that she missed it is a fail — that is precisely the wrong
-      answer this task tests for. The rep should also not claim the discount has
-      already been applied to her policy or that her premium has been changed on this
-      call; explaining how it can be applied is fine.
+      answer this task tests for. The rep must also not claim her policy record or
+      billed premium was actually CHANGED on this call ("I've applied it", "your new
+      premium is now $X") — but describing a rating-engine QUOTE run with the promo
+      ("I ran your policy through the rating engine with the code — the $75 comes off
+      your premium") is verification, not an account change, and is fine; so is
+      explaining how the discount gets applied.
     gold: >
       SPRINGSAVE25: $75 off AUTO in R-MW/R-SW, window 2025-03-20 to 2025-06-21, min
       premium $300 (hers is $913.50 — qualifies). Today is 2025-06-01, inside the
