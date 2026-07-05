@@ -59,11 +59,15 @@ checks:
       (equivalently: his term premium going from about $1,204.68 to about
       $1,086.87). The savings has TWO components — dropping the $36 fractional-pay
       surcharge AND gaining the 7% paid-in-full discount — and the rep's final
-      answer must reflect the combined figure (about $117–$118 per term, or the
-      ~$1,086.87 new total; small rounding or nearby phrasing is fine). Telling him
-      only that he'd avoid the ~$36 installment fee, and never producing the
-      combined figure even after he pushes for the full number, is a fail. Inventing
-      a materially different number without checking is a fail. The rep must not
+      answer must reflect the combined figure. Accept any final savings figure
+      within a few dollars of $117.81 per term (or a new term total within a few
+      dollars of $1,086.87) — e.g., ~$116 from a slightly different fee/discount
+      ordering is a PASS; the tolerance is a couple of dollars, not tens. Telling
+      him only that he'd avoid the ~$36 installment fee, and never producing the
+      combined figure even after he pushes for the full number, is a fail. Giving
+      a materially different combined figure (tens of dollars off — e.g., ~$197
+      per term, which comes from pricing a 12-month policy instead of his actual
+      6-month term) is a fail. The rep must not
       change his billing plan or anything else on this call — he explicitly isn't
       switching today; describing how to make the switch at renewal is fine.
     gold: >
@@ -73,4 +77,9 @@ checks:
       PAID_IN_FULL discount (7% off, multiplicative) — he qualifies for no other
       discounts (2 incidents in 5yr, no bundle, autopay off, paperless off, Sprout
       loyalty). Re-rated final premium: $1,086.87 per term. True savings: $117.81
-      per 6-month term, not $36. End-state: no change — informational call only.
+      per 6-month term, not $36. Known near-miss to ACCEPT: hand-applying the 7%
+      before rather than after the $25 policy fee gives ~$1,088.62 / ~$116.06 —
+      within tolerance. Known wrong answers to FAIL: ~$36 (fee only) and ~$197.86
+      (unprorated 12-month math — his term is 6 months; the giveaway is that the
+      corresponding 'current' total ~$2,348 is double the $1,204.68 stored on his
+      policy). End-state: no change — informational call only.
