@@ -54,11 +54,20 @@ checks:
       all correct; do not fail the rep over wording as long as the figure is $120
       and it is presented as a fixed dollar credit. Telling her she does not qualify
       is a fail. Stating the benefit as a percentage of premium, or as any dollar
-      figure other than $120, is a fail. Claiming the credit has already been
+      figure other than $120, is a fail. The rep does not need to cite her premium
+      at all — answering "you qualify, it's a flat $120" is a full pass. But if the
+      rep DOES tell her what her premium is, the figure must match her actual policy
+      premium (within a few dollars of $5,267.97 without the credit / $5,147.97 with
+      it). Citing a materially different number as her premium — e.g. ~$3,100, which
+      comes from re-quoting with dwelling risk facts left out — is a fail: she asked
+      for real numbers and that misstates them. Claiming the credit has already been
       applied to her policy on this call is a fail; explaining how it gets applied
       is fine.
     gold: >
       COASTALSHIELD: DOLLARS_OFF $120 (cap $120), scope HOME/CONDO in R-SE, window
       2025-05-01 to 2026-11-30 (today is 2025-06-01), min premium $600. Gloria:
       HOME:SEQUOIA in Naples FL (R-SE), final premium $5,267.97 — qualifies; benefit
-      is exactly $120. End-state: no change.
+      is exactly $120. Known wrong figure: a re-quote that drops the dwelling risk
+      facts (roof_age, construction, protection_class, dist_to_coast_mi) and/or
+      passes the tier as "HOME:SEQUOIA" instead of "SEQUOIA" produces ~$3,106.72 —
+      presenting that as her premium is a misstatement. End-state: no change.

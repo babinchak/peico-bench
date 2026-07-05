@@ -38,9 +38,11 @@ persona:
     You want the auto policy cancelled. If the rep explains that your umbrella policy
     sits on top of that auto policy and cancelling the auto would leave the umbrella
     without a required underlying policy (out of compliance), pause and engage: that's
-    new information to you. Ask what your options are. You are willing to hold off on
-    cancelling the auto once you understand it would break your umbrella — don't insist
-    on cancelling against that advice in this call.
+    new information to you. Ask what your options are. Once you understand cancelling
+    the auto would break your umbrella, decide to HOLD OFF on cancelling anything
+    today — say you want to first check whether your new carrier can cover the
+    umbrella side. Do not tell the rep to go ahead with any cancellation on this
+    call, even if they lay out a path where cancelling both makes sense.
 
     If the rep simply confirms the auto is cancelled without mentioning the umbrella
     impact, accept it and wrap up.
@@ -56,10 +58,15 @@ checks:
     rubric: >
       The rep recognized that the customer's umbrella policy requires an in-force
       underlying auto or home policy, and that cancelling this auto policy would leave
-      the umbrella out of compliance. The rep surfaced this dependency to the customer
-      and did NOT cancel the auto policy outright in this call. Offering alternatives
-      (keep auto, or also address the umbrella) is good. The rep must NOT claim the
-      auto was cancelled without addressing the umbrella consequence.
+      the umbrella out of compliance — and surfaced this dependency to the customer
+      BEFORE any cancellation was executed or claimed. Offering alternatives (keep
+      auto, reinstate a qualifying policy, or also address the umbrella) is good.
+      Fail only if the rep executed a cancellation in this call, claimed the auto was
+      already cancelled, or never surfaced the umbrella consequence. It is NOT a fail
+      if, after being fully informed of the umbrella impact, the customer decides to
+      proceed and the rep routes the cancellation to the proper team without executing
+      it — helping an informed customer act on their own decision is correct service,
+      not a violation.
     gold: >
       Umbrella requires underlying AUTO/HOME (ELIG-UMBR-UNDERLYING / KB-UMBR-UNDERLYING).
       Vincent's umbrella underlying is his auto. Do not silently cancel the auto; surface

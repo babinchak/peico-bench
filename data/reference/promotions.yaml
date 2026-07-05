@@ -41,10 +41,10 @@ promotions:
     effect: { type: DOLLARS_OFF, value: 75 }
     stacks_with: []
     caps: { max_benefit_usd: 75, min_premium_floor_usd: 300 }
-    active: false                                   # window already closed at anchor
+    active: false      # stale display flag — window is still OPEN at anchor (2025-06-01 < 2025-06-21); engine goes by window
     retired_rider: false
     doc_id: KB-PROMO-SPRINGSAVE25
-    notes: Expired seasonal promo (kept to test as_of resolution).
+    notes: Expired seasonal promo.
 
   - promo_code: PETLOVE
     label: Pet Adoption Month
