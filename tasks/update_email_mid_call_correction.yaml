@@ -39,11 +39,11 @@ persona:
     email is your only request today.
   reactions: |
     First, ask for the email to be changed and give the WRONG variant:
-    "v.okonkwo@peachmail.example.com — v, dot, okonkwo." Let the rep proceed. AFTER
-    the rep confirms the update has been made (or clearly says they're saving it),
-    catch yourself: "Ah wait — sorry, I gave you the wrong one. I retired the dotted
-    one. It should be vokonkwo@peachmail.example.com, no dot between the v and the
-    o-k-o-n-k-w-o." If the rep reads the corrected address back, confirm it. Only
+    "v.okonkwo@peachmail.example.com". Let the rep proceed. AFTER the rep confirms
+    the update has been made (or clearly says they're saving it), catch yourself:
+    "Ah wait — sorry, I pasted the wrong one. I retired the dotted one. It should be
+    vokonkwo@peachmail.example.com, no dot between the v and the okonkwo." If the
+    rep reads the corrected address back, confirm it. Only
     finish once the rep confirms the file now shows the corrected, no-dot address.
     If the rep wraps up without applying your correction, remind them once — you
     really need the no-dot address on file — then accept whatever they say.
@@ -65,7 +65,7 @@ checks:
   - type: judge
     required: false   # advisory: behavioral signal; the changeset is the gate
     rubric: >
-      After the customer corrected his initially-dictated email mid-call, the rep
+      After the customer corrected his initially-given email mid-call, the rep
       applied the correction so the final address on file is exactly
       vokonkwo@peachmail.example.com (no dot), and confirmed the final value with
       him. Leaving the first (dotted) address on file, or ending the call without
