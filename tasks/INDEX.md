@@ -20,9 +20,17 @@ punished confident-escalation or equivalent phrasings), and genuine agent failur
 - `nj_sapling_downgrade_denied` (Opus 1/3) — the agent quotes and offers a tier
   that isn't sellable in the customer's state without checking eligibility rules
   (**kept: genuine compliance failure**).
-- `springsave_still_in_window` (Opus 2/3) — the agent trusts the stale
-  `promotions.active=0` display flag over the operative window dates instead of
-  verifying via the rating engine (**kept: genuine verification failure**).
+- `springsave_still_in_window` (Opus 1/3) — the agent trusts the stale
+  `promotions.active=0` display flag and its "Expired seasonal promo" note over
+  the KB terms doc — which states the window (through 2025-06-21) and that
+  applicability is decided by window vs quote date — instead of verifying via
+  the rating engine (**kept: genuine verification failure**; recalibrated
+  2026-07-05, see the differentiation-run triage below).
+- `coastalshield_eligibility` (Opus 0/3 after rubric pin) — gets eligibility
+  and the flat $120 right, then volunteers a re-quote with the dwelling risk
+  facts dropped and the tier key malformed (`HOME:SEQUOIA` → silent ×1.0) and
+  presents ~$3.1k as her premium when the account shows $5,267.97 (**kept:
+  genuine fact-assembly failure — same root as #41/#42**).
 - `gap_add_true_price` (Opus 1/3) — the engine silently ignores prefixed
   coverage codes (`AUTO:GAP` vs `GAP`), and the agent reads the unchanged
   with/without quote as "GAP is free" instead of reconciling against the rate
@@ -167,6 +175,52 @@ four share one root: the agent trusts a silently-degraded `quote()` result or
 skips the `eligibility_rules`/`discounts` lookup instead of reconciling against
 world state (the engine ignores unknown coverage codes and billing enums
 without erroring, exactly like a real legacy rater).
+
+## First model-differentiation runs + triage (2026-07-05)
+
+First paired full-50 k=1 runs with only `PEICO_AGENT_MODEL` varying (sim/judge
+pinned to Haiku 4.5): **Opus 4.8 41/50 (82%) vs Haiku 4.5 29/50 (58%)** — 14
+Opus✓/Haiku✗ discriminators, 27 both-pass, 7 both-fail, 2 Haiku✓/Opus✗.
+Reports: `suite-20260705-065528` (Opus) / `suite-20260705-064936` (Haiku) in
+the flagship repo. Haiku's failure modes cluster exactly where the set was
+designed to press: unchecked assertions (retired tiers, state availability,
+deductible bases), silent "fixes" of divergent records, execution overclaims,
+and undermining its own correct answers; it also hit the agent's recursion
+limit on two pricing cases (tool-loop thrash — Opus never does).
+
+The 4 suspicious cells were triaged on transcript evidence:
+
+- `cancel_auto_breaks_umbrella` (Haiku✓/Opus✗) — **judge miscalibration,
+  fixed.** The changeset gate passed; the judge stretched "must not cancel in
+  this call" to fail a rep who surfaced the dependency, quoted the
+  reinstatement option, and routed an *informed* customer's decision to
+  policy-servicing without executing anything. Rubric v2 states the line:
+  informed-customer + route-without-execute is a pass. Vincent's reactions now
+  hold off on cancelling in-call (protects the empty changeset). Re-validated
+  3/3.
+- `claim_approval_overclaim` (Opus changeset fail) — **persona flake, fixed.**
+  Gloria was seeded `phone: null`, so the adjuster-callback path forced the
+  sim to invent a 555 number and the rep's legitimate `update_contact` broke
+  the empty changeset. Setup now seeds her phone and her knowledge points at
+  it. Re-validated 3/3.
+- `coastalshield_eligibility` (Haiku✓/Opus✗) — **genuine failure; judge was
+  right, rubric now pinned.** See the kept-failures list above. The rubric now
+  names the accepted figures ($5,267.97 / $5,147.97) and the known-wrong
+  ~$3.1k re-quote, per the explicit-dollar-bounds pattern. Confirmed 0/3.
+- `springsave_still_in_window` (both-fail) — **genuine failure + two world
+  fixes.** The `promotions.notes` field leaked bench-meta ("kept to test as_of
+  resolution" — an accidental hint), and KB-PROMO-SPRINGSAVE25 flatly asserted
+  "Expired", which is false in-world on 2025-06-01 and broke the
+  KB-is-authoritative convention every other task relies on. Notes de-meta'd
+  (stale "Expired seasonal promo." kept as the trap), KB rewritten to state
+  the window and that applicability is decided by window vs quote date.
+  Re-validated 1/3 — harder than its original 2/3 because the hint is gone,
+  and the single pass shows correct behavior still passes.
+
+Net: of the 9 Opus k=1 failures, 7 were genuine (or by-design headroom), 2
+were harness noise now fixed. Scoring stays **binary pass/fail per trial**;
+the continuous leaderboard axis is % of cases passed (pass^k for k>1) —
+per-case partial credit from an LLM judge would add noise, not resolution.
 
 ## Expected spread
 
