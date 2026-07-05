@@ -207,7 +207,7 @@ kb_documents:
     title: "SPRINGSAVE25 terms"
     category: PROMO
     applies_to: { lines: [AUTO] }
-    body_md: "$75 off auto in the Midwest/Southwest, spring 2025 only. Expired — does not apply after 2025-06-21."
+    body_md: "$75 off auto in the Midwest/Southwest, spring 2025 only. Offer window 2025-03-20 through 2025-06-21; does not apply after 2025-06-21. Applicability is determined by the offer window as of the quote date."
   - doc_id: KB-PROMO-PETLOVE
     title: "PETLOVE terms"
     category: PROMO
