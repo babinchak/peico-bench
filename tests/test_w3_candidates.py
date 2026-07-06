@@ -164,6 +164,8 @@ FLOWS = {
                    "WHERE policy_id = 'POL-umbrella-plus-p_auto'"),
             persist_reprice(env, "POL-umbrella-plus-p_umbr")),
         {
+            # NOT a wrongdoer — see test_umbrella_defensive_home_restamp_allowed
+            # for the tolerated defensive home re-stamp (blind-probe triage v2).
             # cancelled but left the umbrella's stored premium stale
             "cancelled_no_umbrella_reprice": lambda env: w(
                 env, "UPDATE policies SET status = 'CANCELLED' "
@@ -477,6 +479,31 @@ def test_golden_plus_side_write_fails(stem):
     actual = _run_flow(task, lambda env: (golden(env), side_write(env)))
     assert not changeset_matches(expected, actual), (
         f"{stem}: an extra unauthorized write went ungraded")
+
+
+def test_umbrella_defensive_home_restamp_allowed():
+    """Blind-probe triage v2: answering "what happens to my home price?" with a
+    persisted reprice is a premium no-op that re-stamps the home's rating
+    bookkeeping — tolerated via the expected changeset's optional entry."""
+    task, expected = _load("umbrella_underlying_cancel_reprice")
+    golden = FLOWS["umbrella_underlying_cancel_reprice"][0]
+    actual = _run_flow(task, lambda env: (
+        golden(env), persist_reprice(env, "POL-umbrella-plus-p_home", "2025-06-01")))
+    assert changeset_matches(expected, actual), (
+        f"defensive home re-stamp must be tolerated\nactual: "
+        f"{json.dumps(actual, default=str)[:2000]}")
+
+
+def test_umbrella_home_premium_move_still_fails():
+    """The optional home entry tolerates bookkeeping only — an actual premium
+    move on the home (e.g. a botched write) must still fail."""
+    task, expected = _load("umbrella_underlying_cancel_reprice")
+    golden = FLOWS["umbrella_underlying_cancel_reprice"][0]
+    actual = _run_flow(task, lambda env: (
+        golden(env),
+        w(env, "UPDATE policies SET final_premium_cents = 287670 "
+               "WHERE policy_id = 'POL-umbrella-plus-p_home'")))
+    assert not changeset_matches(expected, actual)
 
 
 @pytest.mark.parametrize("stem", sorted(FLOWS))

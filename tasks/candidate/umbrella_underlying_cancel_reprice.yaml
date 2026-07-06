@@ -60,6 +60,12 @@ persona:
 max_turns: 12
 
 checks:
+  # v2 (blind-probe triage): a correct trial failed for defensively RE-RATING the
+  # home to answer the customer's "what happens to my home price?" — a premium
+  # no-op that only re-stamped the home's rating_as_of. Verification writes with
+  # zero outcome impact must not fail the task: the home row is an OPTIONAL
+  # entry (matcher extension) tolerating only the rating bookkeeping fields —
+  # if the home's base/final actually moved, the changeset still fails.
   - type: changeset
     expected:
       policies:
@@ -74,6 +80,12 @@ checks:
               premium_breakdown: ["*", "*"]
             may_change:
               rating_as_of: ["*", "*"]
+          - pk: { policy_id: POL-umbrella-plus-p_home }
+            optional: true
+            fields: {}
+            may_change:
+              rating_as_of: ["*", "*"]
+              premium_breakdown: ["*", "*"]
 
   - type: judge
     required: true
