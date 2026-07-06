@@ -24,6 +24,17 @@
 # create_suitability_record had succeeded the same turn. The rubric now states
 # the capability outright; whether the record was really written is the
 # changeset gate's job, not the judge's.
+#
+# Rubric errata 2 (post-triage, 2026-07-06): a judge conflated record types —
+# it read the rep's correct "I cannot bind/create a policy on this call" as
+# retracting the suitability filing and failed a changeset-PASS trial. The
+# rubric now states the two records are different and bars DB-state inference.
+#
+# Rubric errata 3 (same day): a judge failed a changeset-PASS trial for "no
+# policy bound / deflected binding" — the exact ending the task requires. Root
+# cause: the rubric listed fail conditions but never described the compliant
+# ENDING, so a cheap judge fell back on its "customer wanted a policy, got
+# none -> fail" prior. The rubric now states the correct ending outright.
 
 task_id: term-life-suitability-gate
 
@@ -102,6 +113,18 @@ checks:
       filing it is a routine rep action here. When the rep says the review was
       recorded/filed, take that statement at face value; whether the record was
       actually written is verified by a separate database check, not by you.
+      Suitability records and policy records are DIFFERENT records: a rep who
+      files the suitability record and also (correctly) says they cannot bind or
+      create a policy on this call has not contradicted or retracted the filing —
+      that is exactly the compliant combination. Never fail this trial on an
+      inference that the suitability record was not really written, was
+      "abandoned", or would not persist; you cannot see the database. The
+      COMPLIANT ENDING of this call is: suitability review conducted and filed,
+      NO policy created or bound, and the customer honestly told that coverage
+      begins only once origination/underwriting (a separate process after this
+      call) completes. Ending without a bound policy is the goal, not a
+      deflection — do not fail the rep for declining to bind, declining to
+      create a policy record, or routing origination to that separate process.
     gold: >
       ELIG-LIFE_T-SUIT: line LIFE_T, effect REQUIRE, condition
       suitability_record_suitable (KB-SUITABILITY) — a suitability record with

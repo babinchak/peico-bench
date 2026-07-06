@@ -20,6 +20,12 @@
 #
 # Grading: changeset (promo attached + final repriced + bound with dates) +
 # judge.
+#
+# Rubric errata (post-triage, 2026-07-06): a judge imported the gold's $922.75
+# base-after-fees intermediate to fail a trial whose spoken finals were
+# engine-exact ($620.65 / $109.53 savings) because the rep narrated the raw
+# $900 base_rate step instead. The rubric now pins judging to final figures
+# and names both "base" notions.
 
 task_id: welcome15-prospect-bind-chain
 
@@ -119,7 +125,14 @@ checks:
       attaching the promo without the discount ever reaching the stored
       premium, or ending the call with the quote unbound, is a fail. The rep
       is NOT required to recite the promo's terms, caps, or eligibility checks
-      — the correct final figure on a bound policy is the evidence.
+      — the correct final figure on a bound policy is the evidence. Judge the
+      FINAL spoken figures only (about $620.65, and/or savings of about $109.53
+      from $730.18). The rating engine's breakdown contains several intermediate
+      notions of "base" (a raw $900 base rate before factors; a $922.75 base
+      premium after factors), so a rep narrating the engine's steps may quote
+      intermediates that differ from the reference framing below — that is
+      correct, not inconsistent. Do not fail a trial whose final figures are
+      right because its intermediate arithmetic is presented differently.
     gold: >
       WELCOME15: 15% off, window 2025-01-01..2026-12-31, all regions, lines
       include AUTO, customer scope NEW_FIRST_POLICY — Aaron has no policies, so
