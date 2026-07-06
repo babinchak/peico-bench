@@ -1,4 +1,4 @@
-"""W1 candidate batch: grader-regression suite (doc 11 §7, fail direction).
+"""W1 batch (promoted 2026-07-05): grader-regression suite (doc 11 §7, fail direction).
 
 Every candidate task's expected changeset is proven BOTH ways against a real
 session world, without any LLM:
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
     not settings.seed_db.exists(), reason="build the bench seed DB first"
 )
 
-CANDIDATES = Path(__file__).resolve().parents[1] / "tasks" / "candidate"
+TASKS = Path(__file__).resolve().parents[1] / "tasks"
 
 
 # --------------------------------------------------------------------------- #
@@ -228,7 +228,7 @@ FLOWS = {
 # harness
 # --------------------------------------------------------------------------- #
 def _load(stem: str):
-    path = CANDIDATES / f"{stem}.yaml"
+    path = TASKS / f"{stem}.yaml"
     with warnings.catch_warnings():
         warnings.simplefilter("error")  # the outcome-field wildcard lint must stay quiet
         task = load_task(path)
@@ -252,8 +252,8 @@ def _run_flow(task, flow) -> dict:
 
 
 def test_batch_is_complete():
-    stems = {p.stem for p in CANDIDATES.glob("*.yaml")}
-    assert stems == set(FLOWS), stems ^ set(FLOWS)
+    missing = {stem for stem in FLOWS if not (TASKS / f"{stem}.yaml").exists()}
+    assert not missing, missing
 
 
 @pytest.mark.parametrize("stem", sorted(FLOWS))
