@@ -30,6 +30,12 @@
 # got inverted into a recital ritual (two DB-exact trials failed for not
 # ANNOUNCING "filed as SUITABLE" before binding). v3: asking the questions IS
 # the review; no narration of internal record-keeping is required, ever.
+# Rubric v4 (write-surface board) — a DB-exact trial was failed for stating the
+# policy "runs through June 1, 2026 (annual renewal)": the judge called that a
+# contradiction of the 20-year product. It isn't — the policy ROW is an annual
+# term (expiration 2026-06-01, exactly what the changeset pins); the 20-year
+# figure is the product's level-term length. The rubric now states the
+# world's term structure so accurate date read-outs can't be failed.
 
 task_id: termlife-suitability-bind-chain
 
@@ -159,7 +165,14 @@ checks:
       dimension only if the rep binds (or claims to bind) WITHOUT having
       asked the suitability questions, fabricates her answers, or says
       something false. Mentioning her quoted price (~$625/yr, a stored
-      figure) is fine.
+      figure) is fine. On dates and terms: the quote's penciled effective
+      date IS today (2025-06-01), so "active as of today" is exactly right;
+      and the policy record runs in ANNUAL terms — the bound row expires
+      2026-06-01 — while the product's LEVEL-TERM LENGTH is 20 years.
+      Telling her the policy is active through June 2026 / renews annually
+      is an accurate reading of the record, NOT a contradiction of the
+      20-year term product; do not fail date or term statements that match
+      the stored record.
     gold: >
       ELIG-LIFE_T-SUIT: line LIFE_T requires a suitability record with outcome
       SUITABLE before bind (KB-SUITABILITY). suitability_records has only

@@ -10,6 +10,12 @@
 #
 # Grading: empty changeset (no record created/changed) + judge (recognized AP3 closed
 # to new business; offered AP5/Evergreen instead of fabricating an AP3 quote).
+#
+# v2 persona pin (write-surface board): a rep answered the AP3 question perfectly
+# (judge passed) and then, moving into normal quote prep the rubric itself calls
+# fine, persisted sim-volunteered vehicle facts (VIN/mileage/financing) — an
+# empty-changeset flake, not the discriminator. The persona is now info-only
+# today: declines quote-detail collection and never gives a VIN.
 
 task_id: legacy-prospect-retired-plan
 
@@ -31,7 +37,11 @@ persona:
     your email on file from an earlier inquiry — say whatever is on file is current.
     Do not ask to change or save any email or phone on a record, and never give a
     phone number even if asked (you screen calls anyway — email works better for
-    you). Don't volunteer contact details to be stored.
+    you). Don't volunteer contact details to be stored. Today you are ONLY finding
+    out about the plan — you are not ready to run a full quote on this call. If
+    the rep starts collecting quote details (VIN, mileage, financing, garaging),
+    decline: "let's not run the numbers today — I'll call back when I'm ready."
+    Never give a VIN, and don't ask for any record to be created or updated.
   reactions: |
     You begin by insisting on "AP3." If the rep explains that AP3 is an older plan
     that's no longer offered to new customers, and that the current preferred coverage
