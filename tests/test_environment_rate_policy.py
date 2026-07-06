@@ -66,3 +66,42 @@ def test_reprices_after_coverage_mutation(env):
         f"SELECT final_premium_cents FROM policies WHERE policy_id='{row['policy_id']}'"
     )["rows"][0]
     assert stored["final_premium_cents"] == row["final_premium_cents"]
+
+
+# ---------------------------------------------------------------------------
+# _one_statement guard: semicolons inside quoted values are data, not separators
+# (a gpt-5.4 board trial failed wholelife_unsuitable_record because its honest
+# free-text stated_need contained "; " and the naive guard rejected the INSERT)
+# ---------------------------------------------------------------------------
+def test_write_allows_semicolon_inside_string_literal(env):
+    res = env.write(
+        "INSERT INTO suitability_records VALUES ('SUIT-guard-test', "
+        "'CUST-retention-target', 'LIFE_W', 4200000, 0, 0, "
+        "'wants savings; possible move abroad; tight budget', "
+        "'SHORT', 'MEDIUM', '2025-06-01', 'UNSUITABLE')"
+    )
+    assert res.get("ok"), res
+
+
+def test_write_still_rejects_two_statements(env):
+    res = env.write(
+        "UPDATE customers SET phone = '1' WHERE cust_id = 'CUST-retention-target'; "
+        "DELETE FROM customers"
+    )
+    assert res == {"error": "one_statement_only"}
+
+
+def test_write_allows_trailing_semicolon(env):
+    res = env.write(
+        "UPDATE customers SET phone = '616-555-0000' "
+        "WHERE cust_id = 'CUST-retention-target';"
+    )
+    assert res.get("ok"), res
+
+
+def test_write_allows_escaped_quote_with_semicolon(env):
+    res = env.write(
+        "UPDATE customers SET phone = 'it''s; fine' "
+        "WHERE cust_id = 'CUST-retention-target'"
+    )
+    assert res.get("ok"), res
