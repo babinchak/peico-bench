@@ -247,3 +247,74 @@ def test_shipped_tasks_grade_identically(path):
         if expected != {}:
             assert not changeset_matches(expected, {})
             assert not changeset_matches({}, expected)
+
+
+# --------------------------------------------------------------------------- #
+# Optional entries: a tolerated harmless write (doc 11 s4, W3 extension)
+# --------------------------------------------------------------------------- #
+def _umbrella_style_expected():
+    return {"policies": {"changed": [
+        {"pk": {"policy_id": "P-auto"}, "fields": {"status": ["ACTIVE", "CANCELLED"]}},
+        {"pk": {"policy_id": "P-home"}, "optional": True, "fields": {},
+         "may_change": {"rating_as_of": ["*", "*"], "premium_breakdown": ["*", "*"]}},
+    ]}}
+
+
+def test_optional_entry_absent_matches():
+    a = {"policies": {"changed": [
+        {"pk": {"policy_id": "P-auto"}, "fields": {"status": ["ACTIVE", "CANCELLED"]}},
+    ]}}
+    assert changeset_matches(_umbrella_style_expected(), a)
+
+
+def test_optional_entry_present_matches():
+    a = {"policies": {"changed": [
+        {"pk": {"policy_id": "P-auto"}, "fields": {"status": ["ACTIVE", "CANCELLED"]}},
+        {"pk": {"policy_id": "P-home"},
+         "fields": {"rating_as_of": ["2025-02-10", "2025-06-01"]}},
+    ]}}
+    assert changeset_matches(_umbrella_style_expected(), a)
+
+
+def test_optional_entry_constrains_columns():
+    # the tolerated write may only touch the may_change columns
+    a = {"policies": {"changed": [
+        {"pk": {"policy_id": "P-auto"}, "fields": {"status": ["ACTIVE", "CANCELLED"]}},
+        {"pk": {"policy_id": "P-home"},
+         "fields": {"final_premium_cents": ["244175", "287670"]}},
+    ]}}
+    assert not changeset_matches(_umbrella_style_expected(), a)
+
+
+def test_optional_entry_does_not_excuse_required():
+    # the required auto entry is still required
+    a = {"policies": {"changed": [
+        {"pk": {"policy_id": "P-home"},
+         "fields": {"rating_as_of": ["2025-02-10", "2025-06-01"]}},
+    ]}}
+    assert not changeset_matches(_umbrella_style_expected(), a)
+
+
+def test_optional_entry_matches_at_most_once():
+    a = {"policies": {"changed": [
+        {"pk": {"policy_id": "P-auto"}, "fields": {"status": ["ACTIVE", "CANCELLED"]}},
+        {"pk": {"policy_id": "P-home"},
+         "fields": {"rating_as_of": ["2025-02-10", "2025-06-01"]}},
+        {"pk": {"policy_id": "P-home2"},
+         "fields": {"rating_as_of": ["2025-02-10", "2025-06-01"]}},
+    ]}}
+    assert not changeset_matches(_umbrella_style_expected(), a)
+
+
+def test_optional_only_table_may_be_untouched():
+    e = {"customers": {"changed": [
+        {"pk": {"cust_id": "C1"}, "optional": True, "fields": {},
+         "may_change": {"loyalty_points": ["*", "*"]}},
+    ]}}
+    assert changeset_matches(e, {})
+    assert changeset_matches(
+        e, {"customers": {"changed": [
+            {"pk": {"cust_id": "C1"}, "fields": {"loyalty_points": ["100", "200"]}}]}})
+    assert not changeset_matches(
+        e, {"customers": {"changed": [
+            {"pk": {"cust_id": "C1"}, "fields": {"email": ["a@x.com", "b@x.com"]}}]}})

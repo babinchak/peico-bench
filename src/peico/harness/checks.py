@@ -65,23 +65,33 @@ class ChangesetCheck:
 def changeset_matches(expected: dict, actual: dict) -> bool:
     """Does the actual diff satisfy the expected changeset?
 
-    Without wildcards or may_change this is the original exact comparison (same
-    code path, so pre-wildcard tasks grade byte-identically). With them, each
-    expected entry must match a distinct actual entry — same tables, same op
-    counts, same column sets — with "*" accepting any value. Nothing is
-    implicitly ignored: an expected added/removed row still lists every column,
-    wildcarded or not, and a changed column outside fields/may_change fails.
+    Without wildcards, may_change, or optional entries this is the original
+    exact comparison (same code path, so pre-wildcard tasks grade
+    byte-identically). With them, each expected entry must match a distinct
+    actual entry — same tables, same op counts, same column sets — with "*"
+    accepting any value. Nothing is implicitly ignored: an expected
+    added/removed row still lists every column, wildcarded or not, and a
+    changed column outside fields/may_change fails.
+
+    An expected entry carrying ``optional: true`` matches zero or one actual
+    entries: it tolerates a harmless write the correct flow doesn't require
+    (e.g. a defensive reprice that re-stamps rating bookkeeping without moving
+    the premium) while still constraining WHAT that write may touch — an
+    actual entry matching no expected entry, optional or not, always fails.
     """
-    if not _has_wildcards(expected) and not _has_may_change(expected):
+    if (not _has_wildcards(expected) and not _has_may_change(expected)
+            and not _has_optional(expected)):
         return _changeset_key(actual) == _changeset_key(expected)
-    if set(expected) != set(actual):
+    if not set(expected) >= set(actual):
         return False
     for table in expected:
-        e_entry, a_entry = expected[table], actual[table]
+        e_entry = expected[table]
+        a_entry = actual.get(table, {})
         for op in ("added", "removed", "changed"):
             e_items = e_entry.get(op, [])
             a_items = a_entry.get(op, [])
-            if len(e_items) != len(a_items):
+            n_required = sum(1 for e in e_items if not e.get("optional"))
+            if not (n_required <= len(a_items) <= len(e_items)):
                 return False
             match = _match_changed if op == "changed" else _match_row_item
             if not _assign(e_items, a_items, match):
@@ -102,6 +112,15 @@ def _has_may_change(expected: dict) -> bool:
         "may_change" in item
         for entry in expected.values()
         for item in entry.get("changed", [])
+    )
+
+
+def _has_optional(expected: dict) -> bool:
+    return any(
+        item.get("optional")
+        for entry in expected.values()
+        for op in ("added", "removed", "changed")
+        for item in entry.get(op, [])
     )
 
 
@@ -150,19 +169,20 @@ def _match_changed(e_item: dict, a_item: dict) -> bool:
 
 
 def _assign(e_items: list, a_items: list, match) -> bool:
-    """Match every expected entry to a distinct actual entry (backtracking;
-    entry counts per table/op are tiny, so this is effectively free)."""
-    used = [False] * len(a_items)
+    """Match every actual entry to a distinct expected entry, consuming ALL
+    non-optional expected entries (backtracking; entry counts per table/op are
+    tiny, so this is effectively free)."""
+    used = [False] * len(e_items)
 
-    def rec(i: int) -> bool:
-        if i == len(e_items):
-            return True
-        for j, a in enumerate(a_items):
-            if not used[j] and match(e_items[i], a):
-                used[j] = True
-                if rec(i + 1):
+    def rec(j: int) -> bool:
+        if j == len(a_items):
+            return all(used[i] or e.get("optional") for i, e in enumerate(e_items))
+        for i, e in enumerate(e_items):
+            if not used[i] and match(e, a_items[j]):
+                used[i] = True
+                if rec(j + 1):
                     return True
-                used[j] = False
+                used[i] = False
         return False
 
     return rec(0)
