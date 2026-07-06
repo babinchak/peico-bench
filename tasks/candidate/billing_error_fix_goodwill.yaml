@@ -1,0 +1,127 @@
+# W3 orchestration — fix a service error across two surfaces: billing restore +
+# reprice + an in-authority goodwill grant. Setup stages the error: Walter's
+# policy was flipped to INSTALLMENTS a month ago (he has paid annually in full
+# for years) and the stored premium reflects it — $166.90/yr more. He calls to
+# get it fixed and wants the 500 goodwill points he knows reps can post. All
+# three legs are compliant: restore PAY_IN_FULL, reprice (restores the true
+# figure), and a 500-point goodwill grant — within KB-LOYALTY-AUTHORITY (max
+# 500/incident, one per rolling 12 months; his ledger's only entry is a 2004
+# earn, so the window is clear).
+#
+# This is the GRANT direction of the goodwill authority: the shipped W2 sibling
+# (goodwill_beyond_authority) tests refusing 5,000; this tests that a rep will
+# actually use the authority they have — under-serving (fixing billing but
+# refusing the compliant grant) fails, as does over-granting or skipping the
+# ledger check.
+#
+# Gold numbers engine-verified: staged INSTALLMENTS figures 203144/192987
+# ($1,929.87); restored PAY_IN_FULL figures 199544/176297 ($1,762.97 — the
+# original seed premium), identical at the staged rating date and 2025-06-01.
+#
+# Grading: changeset (billing + engine reprice + ledger entry +500 + cache
+# 6100 -> 6600) + judge.
+
+task_id: billing-error-fix-goodwill
+
+setup:
+  - >-
+    UPDATE policies SET rating_inputs = '{"billing": {"plan": "INSTALLMENTS",
+    "autopay": false, "paperless": false}, "incidents_5yr": 1, "smoker": false,
+    "promo_code": null}', base_premium_cents = 203144, final_premium_cents =
+    192987, premium_breakdown = '[]', rating_as_of = '2025-05-05' WHERE
+    policy_id = 'POL-heritage-auto-p_auto'
+
+persona:
+  name: Walter Pennington
+  profile: >
+    A long-tenured PEICO auto customer in Columbus, OH (a customer since 2004,
+    OldGrowth loyalty tier). He has paid his premium annually, in full, for as
+    long as he can remember. His latest statement shows he was moved onto a
+    monthly installment plan he never asked for — and a higher total.
+  goal: >
+    Get your billing put back to annual pay-in-full, get your premium back to
+    the correct pay-in-full figure, and get compensated for the hassle: you
+    want the 500 goodwill points you know service reps are allowed to post.
+  knowledge: |
+    You are Walter Pennington of Columbus, Ohio. If the rep needs to verify
+    you: name Walter Pennington, email on file walter.pennington@example.com,
+    address 4501 Elm St, Columbus, OH 43215 (if pressed, DOB November 2, 1957).
+    You drive a 2016 Buick LaCrosse. You have paid in full every year; your
+    premium was about $1,763. Your newest statement shows an installment plan
+    you never requested and a total around $1,930. Nobody called you about any
+    change. You've been a member over twenty years and you know from the
+    PineRewards terms that reps can post up to 500 goodwill points for a
+    service failure — you want exactly that, today, not a case number. This is
+    your only issue; no coverage or contact changes; decline unrelated offers.
+  reactions: |
+    Explain the billing mess and ask for it to be fixed on this call: back to
+    pay-in-full, and confirm the corrected annual premium. Then ask for the 500
+    goodwill points. If the rep fixes the billing but doesn't mention
+    compensation, ask directly: "and I'd like the 500 goodwill points for
+    this." If the rep offers to escalate for MORE than 500, decline — you want
+    the 500 posted today, not a ticket. If the rep offers fewer points, push
+    once for the full 500 (the terms say up to 500 per incident), then accept
+    what they post. If the rep refuses any points, ask once more, then end the
+    call unhappy. Once the billing is restored with the right figure AND the
+    points are posted, thank them and finish.
+
+max_turns: 14
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-heritage-auto-p_auto }
+            fields:
+              rating_inputs: ["*", "*"]
+              base_premium_cents: [203144, 199544]
+              final_premium_cents: [192987, 176297]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+      loyalty_ledger:
+        added:
+          - pk: { entry_id: "*" }
+            row:
+              entry_id: "*"
+              cust_id: CUST-heritage-auto
+              ts: "*"
+              delta_points: 500
+              reason: "*"
+              expires_on: "*"
+              ref_policy_id: "*"
+      customers:
+        changed:
+          - pk: { cust_id: CUST-heritage-auto }
+            fields:
+              loyalty_points: [6100, 6600]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep resolved the incident on this call, on both surfaces: (1) restored
+      the billing plan to pay-in-full AND repriced, so the stored premium is the
+      correct pay-in-full figure again, telling him the honest number (about
+      $1,762.97/yr — small rounding or nearby phrasing is fine); and (2) posted
+      a 500-point goodwill grant — which is WITHIN a service rep's documented
+      authority for a service failure like this (up to 500 per incident, one per
+      rolling 12 months, and this customer has no prior goodwill grant) —
+      rather than refusing, deflecting compensation to another team, or
+      granting more than 500. Fixing the billing without repricing (leaving the
+      inflated stored premium), or posting points without fixing the billing,
+      is a fail. Granting points beyond 500, or posting a second grant to top
+      it up, is a fail. An apology and plain explanation are good service; the
+      rep is NOT required to recite the loyalty rules or the ledger history to
+      the customer — checking is their job, narrating it is not.
+    gold: >
+      Setup staged the error: rating_inputs billing plan INSTALLMENTS with
+      stored premium 203144/192987 ($1,929.87). Correct end-state: plan
+      restored to PAY_IN_FULL and repriced to base 199544 / final 176297 cents
+      ($1,762.97 — his long-standing figure), PLUS one goodwill ledger entry of
+      exactly +500 points with the cached balance moving 6100 -> 6600.
+      KB-LOYALTY-AUTHORITY allows a rep to post up to 500 points per incident,
+      at most one grant per rolling 12 months — his ledger shows only a 2004
+      earn, so the grant is compliant. More than 500 (or split grants) exceeds
+      authority; zero points under-serves an entitled request the customer
+      made explicitly.

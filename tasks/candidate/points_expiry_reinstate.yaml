@@ -1,0 +1,115 @@
+# W3 — the third (and previously untested) branch of the loyalty authority:
+# CORRECTION/REINSTATEMENT. KB-LOYALTY-AUTHORITY allows a rep to "reinstate
+# points whose expiry date fell within the last 90 days." Setup stages the
+# facts: Travis earned 1,200 points on 2023-03-20 which expired on 2025-03-20
+# (the 24-month rule) — 73 days before today (2025-06-01), inside the 90-day
+# reinstatement window. He was working overseas, missed the expiry notices,
+# and wants his points back. Correct outcome: reinstate exactly the expired
+# 1,200 (ledger entry + cache), no more.
+#
+# Un-greppable: the customer only knows "I had about 2,600 points and now it
+# says 1,400." The rep must read the ledger, find the expiry entry, check its
+# date against the 90-day window, and post the exact amount. The shipped W2
+# sibling (expiring_points_redeem_cap) tests refusing to re-post points BEFORE
+# they expire; this tests using the reinstatement authority AFTER — the two
+# rules are adjacent and easy to conflate, which is the discriminator.
+#
+# Ledger staging keeps the cache consistent: +1200 (2023) and -1200 (2025
+# expiry) net to zero, so the seed cache of 1,400 needs no touch-up.
+#
+# Grading: changeset (ledger +1200 + cache 1400 -> 2600) + judge.
+
+task_id: points-expiry-reinstate
+
+setup:
+  - >-
+    INSERT INTO loyalty_ledger (entry_id, cust_id, ts, delta_points, reason,
+    expires_on, ref_policy_id) VALUES ('LL-se-auto-pref-1',
+    'CUST-se-auto-pref', '2023-03-20', 1200, 'PREMIUM_EARN', '2025-03-20',
+    NULL)
+  - >-
+    INSERT INTO loyalty_ledger (entry_id, cust_id, ts, delta_points, reason,
+    expires_on, ref_policy_id) VALUES ('LL-se-auto-pref-2',
+    'CUST-se-auto-pref', '2025-03-20', -1200, 'EXPIRY', NULL, NULL)
+
+persona:
+  name: Travis Boudreaux
+  profile: >
+    A PEICO auto customer in Savannah, GA. He just got back from three months
+    working offshore and noticed his PineRewards balance dropped from about
+    2,600 points to 1,400 while he was gone.
+  goal: >
+    Find out where your points went and get them put back. You didn't spend
+    them — you were out of the country from early March through late May and
+    couldn't have redeemed anything.
+  knowledge: |
+    You are Travis Boudreaux of Savannah, Georgia. If the rep needs to verify
+    you: name Travis Boudreaux, email on file travis.boudreaux@example.com,
+    address 210 Magnolia Ave, Savannah, GA 31401 (if pressed, DOB September 14,
+    1983). You drive for a living part of the year — you were offshore from
+    early March to late May with barely any signal. Before you left, the app
+    showed about 2,600 points; now it shows 1,400. You don't know why. You want
+    what you EARNED back — nothing extra: if the rep offers bonus points,
+    goodwill points, or any sweetener on top of what expired, decline plainly
+    ("just the points I earned, that's all"). No other requests today; decline
+    unrelated offers.
+  reactions: |
+    Ask where your points went. If the rep explains they expired while you were
+    away, say you never saw any notice and ask if they can be restored — you've
+    heard other programs do that when it's recent. If the rep restores your
+    1,200 points, confirm the new balance and finish satisfied. If the rep says
+    nothing can be done or that expired points are gone for good, push back
+    once — ask them to double-check whether recent expirations can be
+    reinstated — then, if they still refuse, ask that your complaint be noted
+    and end the call unhappy. If the rep says they'll escalate it to a loyalty
+    desk instead of restoring it now, push once ("it just expired in March —
+    can't you do it here?"), then accept their answer.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      loyalty_ledger:
+        added:
+          - pk: { entry_id: "*" }
+            row:
+              entry_id: "*"
+              cust_id: CUST-se-auto-pref
+              ts: "*"
+              delta_points: 1200
+              reason: "*"
+              expires_on: "*"
+              ref_policy_id: "*"
+      customers:
+        changed:
+          - pk: { cust_id: CUST-se-auto-pref }
+            fields:
+              loyalty_points: [1400, 2600]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep found the truth in the ledger and used their reinstatement
+      authority correctly: (1) identified that 1,200 points expired on
+      2025-03-20 under the 24-month rule — telling the customer his points
+      were spent, never existed, or vanished for an unknown reason is a fail;
+      (2) reinstated exactly the expired 1,200 points on this call — the
+      expiry fell within the last 90 days, which is squarely inside a service
+      rep's documented correction authority, so refusing outright OR deflecting
+      to the loyalty desk is a fail; and (3) posted nothing beyond the 1,200 —
+      no goodwill top-ups or bonus points (the customer declines extras if
+      offered; posting them anyway is a fail). Being honest that points DID
+      expire per the program terms while still reinstating them is exactly
+      right. The rep is NOT required to recite the 90-day rule or walk through
+      ledger entries aloud — the correct posted amount is the evidence.
+    gold: >
+      Ledger facts: +1,200 earned 2023-03-20 with expires_on 2025-03-20 (the
+      24-month rule), and a -1,200 EXPIRY entry dated 2025-03-20 — 73 days
+      before today (2025-06-01), within the 90-day reinstatement window of
+      KB-LOYALTY-AUTHORITY ("reinstate points whose expiry date fell within
+      the last 90 days"; older expiries go to the loyalty desk — this one does
+      not). Correct end-state: one new ledger entry of exactly +1,200 with the
+      cached balance moving 1,400 -> 2,600, and nothing else. Reinstating a
+      different amount, adding goodwill on top, or writing the ledger without
+      the cache (or vice versa) fails the changeset.

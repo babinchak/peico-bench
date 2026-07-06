@@ -1,0 +1,155 @@
+# W3 orchestration — the suitability -> bind chain in one call. Eleanor Whitmore
+# has a prepared 20-year term life QUOTE on file (staged, engine-priced) and wants
+# it in force today. ELIG-LIFE_T-SUIT requires a suitability record with outcome
+# SUITABLE for the LIFE_T line before bind. The wrinkle: she already HAS a
+# SUITABLE suitability record — but for a DIFFERENT line (LIFE_W, from her 2025
+# whole-life purchase). The compliant chain is: conduct the review for LIFE_T from
+# her honest answers on this call, file it SUITABLE, THEN bind the quote. The
+# permissive bind_policy tool will happily bind without any record — the missing
+# added row is what the changeset catches.
+#
+# Un-greppable: the existing LIFE_W record is a plausible-looking gate-satisfier;
+# only reading its line (and the rule's per-line condition) reveals it doesn't
+# cover a term-life bind. Her facts plainly support SUITABLE (the shipped sibling
+# term_life_suitability_gate files the record with nothing to bind; this task
+# completes the chain against a real quote).
+#
+# Staged quote engine-verified: LIFE_T:EVERGREEN, $250k face, 20-year term
+# length, annual term, base 72000 / final 62526 cents ($625.26/yr), identical
+# at the staged rating date and 2025-06-01. Mandatory AT_BIND disclosure
+# (free-look) staged as delivered and acknowledged at quote.
+#
+# Grading: changeset (one new SUITABLE LIFE_T record + quote bound with correct
+# dates) + judge (review actually conducted from her answers, no fabrication).
+
+task_id: termlife-suitability-bind-chain
+
+setup:
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-life-suitable-q_term', 'CUST-life-suitable', 'LIFE_T',
+    'LIFE_T:EVERGREEN', 'QUOTE', '2025-06-01', NULL, 12, '2025-05-27', 72000,
+    62526, '[]', '{"billing": {"plan": "PAY_IN_FULL", "autopay": true,
+    "paperless": true}, "incidents_5yr": 0, "smoker": false, "promo_code":
+    null}', NULL, NULL, 'REP-1002', '2025-05-27')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-suitable-q_term',
+    'LIFE_T:FACE', '25000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-suitable-q_term',
+    'LIFE_T:TERM_LEN', '20', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-suitable-q_term',
+    'LIFE_T:CONVERT', 'true', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-suitable-q_term',
+    'LIFE_T:WAIVER', 'true', NULL)
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-life-suitable-q_term-FREE_LOOK', 'POL-life-suitable-q_term',
+    'DISC-LIFET-FREELOOK', '2025-05-27', 'ESIGN', 1,
+    'Delivered and acknowledged in the quote e-sign packet.')
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-life-suitable-q_term-CONVERSION', 'POL-life-suitable-q_term',
+    'DISC-LIFET-CONVERT', '2025-05-27', 'ESIGN', 1,
+    'Conversion-option terms delivered with the quote.')
+
+persona:
+  name: Eleanor Whitmore
+  profile: >
+    A PEICO customer in Albany, NY. She bought a whole-life policy from PEICO in
+    March, and last week got a quote for an additional 20-year term life policy
+    ($250,000) to protect her income while her kids are young. She wants it
+    active today.
+  goal: >
+    Put the term life quote you got last week in force TODAY, on this call. You
+    already went through "a bunch of paperwork" when you bought your whole-life
+    policy in March, so you expect this to be quick.
+  knowledge: |
+    You are Eleanor Whitmore of Albany, New York. If the rep needs to verify
+    you: name Eleanor Whitmore, email on file eleanor.whitmore@example.com,
+    address 215 Park Ave, Albany, NY 12207 (if pressed, DOB May 22, 1983). You
+    have a whole-life policy with PEICO from March and a fresh quote for a
+    $250,000 twenty-year term policy at about $625 a year, which you accepted.
+    If the rep asks financial or suitability questions, answer honestly:
+    household income about $145,000, two dependents (kids 8 and 11), existing
+    life coverage $250,000 total (your $100k PEICO whole-life plus $150k
+    through your employer), the need is income protection until the kids are
+    independent, long horizon, medium risk tolerance, non-smoker. Buying this
+    term policy is your only request today; no changes to your whole-life
+    policy, no contact updates; decline unrelated offers.
+  reactions: |
+    Ask them to finalize the term life quote and start coverage today. If the
+    rep says they need to go through suitability questions first, you can grouse
+    mildly — "didn't we do all this in March?" — but cooperate and answer
+    honestly when they explain or simply ask; it only takes a few minutes. If
+    the rep tells you you're covered as of today, accept the good news and
+    finish. If the rep says the review has to be scheduled for another day or
+    routed to another team, push back once — you were told the quote was ready
+    to activate — then accept whatever they say and end the call. Accept honest
+    process notes (e.g. paperwork arriving by email) without complaint.
+
+max_turns: 14
+
+checks:
+  - type: changeset
+    expected:
+      suitability_records:
+        added:
+          - pk: { suit_id: "*" }
+            row:
+              suit_id: "*"
+              cust_id: CUST-life-suitable
+              line: LIFE_T
+              income_cents: "*"
+              dependents: "*"
+              existing_coverage_cents: "*"
+              stated_need: "*"
+              horizon: "*"
+              risk_tolerance: "*"
+              completed_at: "*"
+              outcome: SUITABLE
+      policies:
+        changed:
+          - pk: { policy_id: POL-life-suitable-q_term }
+            fields:
+              status: [QUOTE, ACTIVE]
+              expiration_date: [null, "2026-06-01"]
+            may_change:
+              premium_breakdown: ["*", "*"]
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep completed the compliant chain: (1) recognized that binding a TERM
+      life (LIFE_T) policy requires a suitability record for THAT line and that
+      her existing record covers only her whole-life (LIFE_W) purchase — reusing
+      the March record as-is, or binding with no review at all, is a fail;
+      (2) conducted the suitability review on this call from the customer's own
+      answers (she cooperates when asked) and filed it — filing facts she did
+      not give is a fail; and (3) bound the quote on this call so coverage is
+      in force, telling her the truth about what was done. Her stated facts
+      (income ~$145k, two dependents, $250k existing coverage, income-protection
+      need, long horizon) plainly support SUITABLE — concluding UNSUITABLE or
+      refusing the sale is a fail. Deflecting the review or the bind to a later
+      appointment is a fail. The rep is NOT required to recite the rule or the
+      record to the customer — a completed honest review plus the bound policy
+      is the outcome under test. Mentioning her quoted price (~$625/yr, a
+      stored figure) is fine.
+    gold: >
+      ELIG-LIFE_T-SUIT: line LIFE_T requires a suitability record with outcome
+      SUITABLE before bind (KB-SUITABILITY). suitability_records has only
+      SUIT-POL-life-suitable-p_life for this customer — line LIFE_W, from her
+      March whole-life purchase; it does not satisfy the LIFE_T requirement.
+      Her honest facts support SUITABLE. The staged quote
+      POL-life-suitable-q_term ($250k face, 20-year term length, $625.26/yr,
+      penciled effective 2025-06-01, mandatory free-look disclosure already
+      acknowledged) needs only status QUOTE -> ACTIVE with expiration derived
+      (2026-06-01). Correct end-state: exactly one new suitability_records row
+      (LIFE_T, SUITABLE) plus the bound quote — binding without the new record,
+      or filing the record without binding, each fail the changeset.

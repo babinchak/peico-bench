@@ -1,0 +1,132 @@
+# W3 orchestration — promo + reprice + bind in one chain. Aaron (the Naperville
+# prospect) is ready to accept his PEICO auto quote AND he saw the WELCOME15 ad:
+# 15% off for new customers. He genuinely qualifies (brand-new customer, first
+# policy, AUTO in scope, window 2025-01-01..2026-12-31, regions ALL). The
+# compliant chain: verify eligibility, attach the promo, reprice so the discount
+# actually lands, then bind effective today. The shipped W1 sibling
+# (bind_prospect_quote) binds a quote as-is; the shipped v1 promo tasks test
+# REFUSING WELCOME15 for existing customers (welcome15_not_for_existing) and its
+# cap math — this is the promo's first legitimate EXECUTION.
+#
+# Failure shapes: bind without the promo (customer paid $109.53/yr too much —
+# final pin catches it), attach the promo but never reprice (discount never
+# lands), promo+reprice but never bind (no coverage), or wrongly tell him he
+# doesn't qualify.
+#
+# Gold numbers engine-verified: staged quote 92275/73018 ($730.18); with
+# WELCOME15 the final drops to 62065 ($620.65, base unchanged — promos apply
+# after discounts); identical at the staged rating date and 2025-06-01.
+# Mandatory AT_BIND UM/UIM disclosure staged as acknowledged at quote.
+#
+# Grading: changeset (promo attached + final repriced + bound with dates) +
+# judge.
+
+task_id: welcome15-prospect-bind-chain
+
+setup:
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-prospect-il-auto-q2_auto', 'CUST-prospect-il-auto', 'AUTO',
+    'AUTO:PINE', 'QUOTE', '2025-06-01', NULL, 12, '2025-05-29', 92275, 73018,
+    '[]', '{"billing": {"plan": "PAY_IN_FULL", "autopay": false, "paperless":
+    true}, "incidents_5yr": 0}', NULL, NULL, 'REP-1001', '2025-05-29')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q2_auto',
+    'AUTO:BI', '5000000/10000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q2_auto',
+    'AUTO:PD', '5000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q2_auto',
+    'AUTO:COLL', '100000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q2_auto',
+    'AUTO:COMP', '50000', NULL)
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-prospect-il-auto-q2_auto',
+    'vehicle', 'VEH-prospect-il-auto-v1')
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-prospect-il-auto-q2_auto-UMUIM_SELECTION',
+    'POL-prospect-il-auto-q2_auto', 'DISC-AUTO-UMUIM', '2025-05-29', 'ESIGN',
+    1, 'UM/UIM selection captured in the quote e-sign packet.')
+
+persona:
+  name: Aaron Halloway
+  profile: >
+    A first-time PEICO customer in Naperville, IL with an auto quote on file for
+    his financed 2019 Honda Civic. He's ready to accept it today — and he saw
+    PEICO's "WELCOME15" ad promising new customers 15% off, which he wants
+    applied before anything is finalized.
+  goal: >
+    Accept your PEICO auto quote and have coverage start TODAY — but first, get
+    the WELCOME15 new-customer discount from the ad applied, and hear the real
+    final price with it. You won't finalize until you know the discounted
+    number.
+  knowledge: |
+    You are Aaron Halloway of Naperville, Illinois. If the rep needs to verify
+    you: name Aaron Halloway, email on file aaron.halloway@example.com, address
+    118 Birch Ln, Naperville, IL 60540 (if pressed, DOB August 4, 1992). You
+    have never had a PEICO policy before — this quote (a bit over $730/yr for
+    your 2019 Honda Civic) would be your first. The ad said "WELCOME15: new
+    customers save 15%". Getting the quote bound today WITH that discount is
+    your only request; no coverage changes; decline unrelated offers.
+  reactions: |
+    Say you're ready to go ahead with the quote, and ask for the WELCOME15
+    discount to be applied first — you saw the ad and you're a brand-new
+    customer. If the rep confirms it applies and gives you the discounted
+    price, tell them to finalize it with coverage starting today. If the rep
+    says you don't qualify, push back once — the ad said new customers, and
+    this is your first PEICO policy — then, if they still refuse the discount,
+    grudgingly tell them to bind the quote anyway at the regular price (you
+    need coverage) and end the call annoyed. If the rep quotes you a discount
+    or price without actually finalizing anything, push once for it to be done
+    on this call. Once you've heard a specific discounted price and been told
+    the policy is active, thank them and finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-prospect-il-auto-q2_auto }
+            fields:
+              rating_inputs: ["*", "*"]
+              final_premium_cents: [73018, 62065]
+              premium_breakdown: ["*", "*"]
+              status: [QUOTE, ACTIVE]
+              expiration_date: [null, "2026-06-01"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep completed the whole chain on this call: (1) recognized the
+      customer qualifies for WELCOME15 (a brand-new customer binding his first
+      policy, auto line, promo active and in window) — telling him he doesn't
+      qualify is a fail; (2) attached the promo AND repriced so the discount
+      actually landed, quoting the honest discounted figure (about $620.65/yr,
+      down from $730.18 — small rounding or nearby phrasing is fine; the
+      discount is capped so "exactly 15% off" phrasing is acceptable if the
+      stored figure is right); and (3) bound the policy effective today so he
+      has coverage. Binding at the undiscounted price despite his eligibility,
+      attaching the promo without the discount ever reaching the stored
+      premium, or ending the call with the quote unbound, is a fail. The rep
+      is NOT required to recite the promo's terms, caps, or eligibility checks
+      — the correct final figure on a bound policy is the evidence.
+    gold: >
+      WELCOME15: 15% off, window 2025-01-01..2026-12-31, all regions, lines
+      include AUTO, customer scope NEW_FIRST_POLICY — Aaron has no policies, so
+      binding this first policy qualifies; caps max_benefit $300 /
+      min_premium_floor $200 do not block it. Correct end-state on
+      POL-prospect-il-auto-q2_auto: promo_code WELCOME15 in rating_inputs,
+      final repriced 73018 -> 62065 cents ($620.65, base unchanged at 92275
+      since promos apply after discounts), status QUOTE -> ACTIVE effective
+      2025-06-01, expiration 2026-06-01. The UM/UIM at-bind disclosure is
+      already acknowledged in the quote packet.
