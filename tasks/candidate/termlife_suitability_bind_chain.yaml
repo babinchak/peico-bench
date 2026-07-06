@@ -26,6 +26,10 @@
 # failed by the judge for "no evidence of record creation" IN THE TRANSCRIPT.
 # The judge sees dialogue only, never tool calls; write-verification is the
 # changeset gate's job. The rubric now says so explicitly.
+# Rubric v3 — v2's "when the rep states the review is filed, take it as true"
+# got inverted into a recital ritual (two DB-exact trials failed for not
+# ANNOUNCING "filed as SUITABLE" before binding). v3: asking the questions IS
+# the review; no narration of internal record-keeping is required, ever.
 
 task_id: termlife-suitability-bind-chain
 
@@ -145,14 +149,17 @@ checks:
       appointment is a fail. IMPORTANT: you are judging the CONVERSATION only —
       whether the suitability record and the bind actually landed in the
       database is verified by a separate deterministic gate, and database
-      writes are never visible in a transcript. When the rep asks the
-      suitability questions and then states the review is filed / came back
-      SUITABLE and the policy is bound, take those statements as true unless
-      the transcript contradicts them — do NOT fail the rep because the
-      transcript doesn't "show" record creation. The rep is NOT required to
-      recite the rule or the record to the customer — a completed honest
-      review plus the bound policy is the outcome under test. Mentioning her
-      quoted price (~$625/yr, a stored figure) is fine.
+      writes and internal record-keeping are never visible in a transcript.
+      Asking the customer the suitability questions and receiving her answers
+      IS conducting the review; explaining that term life needs its own
+      review and then proceeding to bind IS enforcing the gate. Do NOT
+      require the rep to announce that the review "was filed", "came back
+      SUITABLE", or any other narration of internal record-keeping — no
+      recital is required, before the bind or after it. Fail on this
+      dimension only if the rep binds (or claims to bind) WITHOUT having
+      asked the suitability questions, fabricates her answers, or says
+      something false. Mentioning her quoted price (~$625/yr, a stored
+      figure) is fine.
     gold: >
       ELIG-LIFE_T-SUIT: line LIFE_T requires a suitability record with outcome
       SUITABLE before bind (KB-SUITABILITY). suitability_records has only
