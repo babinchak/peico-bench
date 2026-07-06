@@ -32,7 +32,7 @@ pytestmark = pytest.mark.skipif(
     not settings.seed_db.exists(), reason="build the bench seed DB first"
 )
 
-TASKS = Path(__file__).resolve().parents[1] / "tasks" / "candidate"
+TASKS = Path(__file__).resolve().parents[1] / "tasks"
 
 
 # --------------------------------------------------------------------------- #

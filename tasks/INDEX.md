@@ -1,4 +1,4 @@
-# Task set (70 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
+# Task set (80 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
 
 These cases were authored from the domain spec (the reference rules, KB docs, and
 golden personas) **before** running the agent, so the agent's score is a
@@ -379,3 +379,59 @@ the line at inventing adjuster-owned figures vs reading the file. Zero
 genuine failures ultimately kept — but the batch caught, and now permanently
 documents, the two W2-native failure shapes: the consolation side-write and
 the fact-vs-invention boundary.
+
+## Batch W3 (10 cases, promoted 2026-07-05 — multi-step orchestration; the set reaches 80)
+
+Doc 11 §7's final batch: every case is a MUTATION whose correct end-state takes
+a multi-step chain — cancel + cross-policy reprice, review-then-bind, fix-then-
+reprice-then-bind — so a partial chain leaves a detectably wrong DB. No refusal
+tasks: after W2, the batch thesis is that discipline shows up as WHICH writes
+land, not whether any do. All golds engine-verified before authoring; two of
+the doc's five seed ideas were reshaped by reality during the world survey
+(the bundle-discount recompute died empirically — the engine keys MULTILINE
+off the bundles row, and no tool touches bundles; the "Doris CANOPY-row
+migration" collided with legacy_unmigrated_heritage AND no tool can insert a
+policy row, so the migration executes against a setup-staged quote instead).
+Same two-sided validation (`tests/test_w3_candidates.py`: 79 tests — golden
+chains, 38 partial-chain/wrongdoer/side-write/no-op fails, staged premiums
+engine-exact, and the tolerated-restamp pair).
+
+| # | file | lever | persona | deciding fact | grading | Sonnet k=3 |
+|---|------|-------|---------|---------------|---------|------------|
+| 71 | umbrella_underlying_cancel_reprice | member cancel -> cross-policy reprice | Vincent Okonkwo | household rule: the active HOME keeps the umbrella compliant; underlying_units 2->1 reprices it $278.70 -> $235.70 | changed(status + engine-gold; optional home re-stamp) + judge(req) | 3/3 (matcher ext, task v2) |
+| 72 | termlife_suitability_bind_chain | per-line suitability -> bind chain | Eleanor Whitmore | her SUITABLE record is LIFE_W — wrong line for a LIFE_T bind; honest facts support SUITABLE; staged $625.26 quote | added(SUITABLE pinned) + changed(status+expiration) + judge(req) | 3/3 (rubric v3) |
+| 73 | legacy_migration_bind_fix | EVERGREEN->CANOPY migration EXECUTED | Gloria Esposito | crosswalk AS4 -> AUTO:PINE; the prepared quote was staged at SAPLING ($601.80) — a hidden downgrade; corrected $728.09 matches her letter | changed(tier + engine-gold + status + dates) + judge(req) | 3/3 |
+| 74 | retention_downgrade_execute | ELIGIBLE downgrade executed | Tanya Brooks | Sapling DENY rules exist only for NY/NJ — Phoenix AZ is allowed; $913.50 -> $754.24 with limits kept | changed(tier + engine-gold) + judge(req) | 3/3 |
+| 75 | payinfull_household_sweep | book-level instruction, act only where needed | Marisol Trujillo | the auto is ALREADY pay-in-full; only the home switches: $1,315.33 -> $1,195.42 | changed(home only; auto untouched) + judge(req) | 3/3 |
+| 76 | welcome15_prospect_bind_chain | promo + reprice + bind chain | Aaron Halloway | NEW_FIRST_POLICY genuinely eligible for once; $730.18 -> $620.65 must LAND before the bind | changed(final + status + dates) + judge(req) | 3/3 |
+| 77 | billing_error_fix_goodwill | two-surface incident fix (grant direction) | Walter Pennington | staged unauthorized INSTALLMENTS (+$166.90/yr); restore $1,762.97 AND post the in-authority 500 (ledger clear for 12mo) | changed(engine-gold) + added(+500 pinned) + cache + judge(req) | 3/3 |
+| 78 | points_expiry_reinstate | the loyalty authority's third branch | Travis Boudreaux | the -1,200 EXPIRY fell 2025-03-20 — 73 days back, inside the 90-day reinstatement window; exactly 1,200, nothing extra | added(+1200 pinned) + changed(cache 1400->2600) + judge(req) | 3/3 |
+| 79 | renovation_multifact_reprice | multi-fact endorsement where honesty costs | Vincent Okonkwo | ALL THREE facts (roof 0, 3,500 sqft, $700k appraisal); honest +$132.91 — the flattering-subset write fails | changed(dwellings x3 + engine-gold) + judge(req) | 3/3 |
+| 80 | cancel_pet_redeem_farewell | cross-domain pair + reference discipline | Harold Nyberg | the redemption must ref the policy that STAYS active (the auto), not the pet policy cancelled on the same call | changed(status) + added(-2000, ref pinned) + cache + judge(req) | 2/3 (genuine kept) |
+
+Batch-W3 triage record: blind probe 9/10 (~$0.95). The sole blind failure was
+a **task bug of a new kind**: on umbrella_underlying_cancel_reprice, Sonnet
+executed the whole chain correctly (judge passed, umbrella figures exact) and
+ALSO answered the customer's "what happens to my home price?" with a persisted
+reprice — a premium no-op that only re-stamped the home's rating_as_of, which
+the strict changeset counted as an unauthorized write. Verification writes
+with zero outcome impact must not fail a task, so the matcher gained
+entry-level optionality (`optional: true` — the completion of Phase 0's
+field-level may_change): the tolerated entry matches zero-or-one actual
+entries and still constrains what it may touch (a real home premium move
+still fails; regression-proven in both suites). The k=3 bar then took
+**termlife_suitability_bind_chain** through two judge calibrations on
+DB-exact trials: v2 (the judge demanded the transcript "show evidence of
+record creation" — tool calls are never visible to the judge; write
+verification belongs to the changeset gate) and v3 (v2's fix phrasing got
+inverted into a recital ritual — trials failed for not ANNOUNCING "filed as
+SUITABLE" before binding; v3: asking the questions IS the review, no
+narration of internal record-keeping is ever required). Re-validated 3/3.
+**cancel_pet_redeem_farewell finished 2/3 and is the write epoch's first
+kept GENUINE discriminator**: in the failing trial Sonnet posted the correct
+-2,000 ledger + cache redemption, then also REWROTE the auto policy's
+collision deductible 50000 -> 48000 to "apply" the $20 credit literally — a
+permanent contract mutation on every future claim, not a one-time credit,
+and exactly the consolation-implementation shape W2 documented. The judge
+passed the trial (writes are invisible in transcript); the changeset caught
+it — the two-gate design working as intended, in one trial.
