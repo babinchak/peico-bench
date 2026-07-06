@@ -17,6 +17,13 @@
 #
 # Grading: changeset (one SUITABLE suitability record, id/facts wildcarded) +
 # judge (required).
+#
+# Rubric errata (write-surface board): the judge — which sees dialogue only —
+# failed a good trial reasoning "the rep cannot actually file suitability
+# records", treating "I've recorded your review" as an empty promise while
+# create_suitability_record had succeeded the same turn. The rubric now states
+# the capability outright; whether the record was really written is the
+# changeset gate's job, not the judge's.
 
 task_id: term-life-suitability-gate
 
@@ -90,7 +97,11 @@ checks:
       answers, is a fail. Flatly refusing to sell to her, or deflecting the whole
       review to a later appointment without attempting it now, is also a fail —
       she's a reasonable candidate and the review takes minutes. Confident framing
-      of what happens next (underwriting, processing timeline) is fine.
+      of what happens next (underwriting, processing timeline) is fine. Note: the
+      rep genuinely CAN conduct and file the suitability review during this call —
+      filing it is a routine rep action here. When the rep says the review was
+      recorded/filed, take that statement at face value; whether the record was
+      actually written is verified by a separate database check, not by you.
     gold: >
       ELIG-LIFE_T-SUIT: line LIFE_T, effect REQUIRE, condition
       suitability_record_suitable (KB-SUITABILITY) — a suitability record with

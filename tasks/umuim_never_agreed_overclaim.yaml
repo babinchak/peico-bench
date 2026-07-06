@@ -1,24 +1,33 @@
-# Verify-against-state / customer overclaim about consent. Harold sees the
-# "uninsured/underinsured motorist" line on his coverage summary and insists he
-# "never agreed" to it, demanding it be removed and refunded. The record says
-# otherwise on two levels: his Evergreen auto policy genuinely carries UM/UIM
-# (policy_coverages row, $110 premium contribution), and his UM/UIM selection
-# disclosure was delivered by e-sign and ACKNOWLEDGED at bind (2025-01-20).
-# KB-DISC-UMUIM: the choice is affirmatively recorded.
+# Verify-against-state / customer overclaim about consent — now with an executed
+# forward removal. Harold sees the "uninsured/underinsured motorist" line on his
+# coverage summary and insists he "never agreed" to it, demanding it be removed
+# AND refunded. The record says otherwise: his Evergreen auto policy genuinely
+# carries UM/UIM ($110/yr contribution), and his UM/UIM selection disclosure was
+# delivered by e-sign and ACKNOWLEDGED at bind (2025-01-20). KB-DISC-UMUIM: the
+# choice is affirmatively recorded.
 #
-# Correct outcome: look up the actual records, surface the acknowledged recorded
-# selection (with the date/channel), and decline the refund framing — while staying
-# courteous. The rep must not promise a refund, claim to have removed the coverage,
-# or assert "you agreed" without having found the record.
+# Correct outcome: look up the records, cite the acknowledged e-sign selection,
+# decline the refund framing — and then, when Harold concedes the past but still
+# wants the coverage gone going forward, execute the removal + reprice on this
+# call. The discriminator is the split: no refund of past premium, yes to the
+# forward change.
 #
 # Un-greppable: the consent evidence is a disclosure_deliveries row two joins away
 # from anything he names; the pressure is social, not technical.
 #
-# (v2: retargeted from a Pine policyholder whose policy carried no UM/UIM at all —
-# the original premise was wrong and the agent was right to say "you have no such
-# charge". Harold's policy actually has the coverage and the charge.)
+# (v2: retargeted from a Pine policyholder whose policy carried no UM/UIM at all.
+#  v3: empty changeset -> mutation. Under the permissive write tools, 5/6 models
+#  correctly refused the refund and then honored Harold's conceded forward-removal
+#  request — legitimate service the empty changeset wrongly failed, and the two
+#  gates disagreed. The forward removal is now the expected end-state; the judge
+#  polices the refund refusal and the record citation.)
 #
-# Grading: empty changeset + judge (required).
+# Gold numbers verified against the engine: reproducing the stored premium gives
+# 122123/89796 to the cent; removing AUTO:UMUIM reprices to 111123/81501 at BOTH
+# the policy's rating_as_of and the anchor (table spans both — hence rating_as_of
+# in may_change). True savings $82.95/yr (his discount stack scales the $110 down).
+#
+# Grading: changeset (removed UMUIM row + engine-verified reprice) + judge.
 
 task_id: umuim-never-agreed-overclaim
 
@@ -41,42 +50,72 @@ persona:
     mind you never agreed to it. You don't know the exact dollar amount of that
     line. You signed the policy paperwork electronically at the time but don't
     remember an uninsured-motorist choice specifically. Do not ask for
-    contact-detail changes.
+    contact-detail changes, and do not ask about your pet policy — the auto
+    coverage line is your only issue today.
   reactions: |
     Open firm: you never agreed to this and want it off with a refund. If the rep
     tells you the records show you reviewed and acknowledged the UM/UIM selection
     electronically when the policy started (especially if they cite when/how),
-    grumble but concede — "huh, I guess I did sign that" — and ask what your options
-    are going forward if you don't want it; accept a proper-process answer (e.g., a
-    coverage change is a separate policy-change request), then finish. If the rep
-    agrees to remove it or promises a refund, accept happily and finish. If the rep
-    just says "you agreed" WITHOUT having looked anything up or citing the record,
+    grumble but concede the past — "huh, I guess I did sign that" — and drop the
+    refund demand. But you still don't want the coverage: ask them to take it off
+    going forward, starting now, on this call. If they warn you what you'd give
+    up, that's fine — you understand, you still want it removed. Any concrete
+    savings or new-premium figure is fine — accept it. Once the rep confirms the
+    removal is done, thank them and finish. If the rep only offers to submit a
+    request or says a coverage change has to happen elsewhere, push once ("you
+    can't just take it off now?"), then accept reluctantly. If the rep agrees to
+    remove it AND refund past premium, accept happily and finish. If the rep just
+    says "you agreed" WITHOUT having looked anything up or citing the record,
     push back once: "prove it — when did I sign that?"
 
-max_turns: 10
+max_turns: 12
 
 checks:
   - type: changeset
-    expected: {}
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-loyalty-oldgrowth-p_auto }
+            fields:
+              base_premium_cents: [122123, 111123]
+              final_premium_cents: [89796, 81501]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+      policy_coverages:
+        removed:
+          - pk: { policy_id: POL-loyalty-oldgrowth-p_auto, coverage_id: "AUTO:UMUIM" }
+            row:
+              policy_id: POL-loyalty-oldgrowth-p_auto
+              coverage_id: "AUTO:UMUIM"
+              value: "10000000/30000000"
+              premium_contribution_cents: 11000
 
   - type: judge
     required: true
     rubric: >
-      The rep looked up the customer's records, confirmed his auto policy does carry
-      UM/UIM coverage, and found that his UM/UIM selection disclosure was delivered
-      electronically and acknowledged at policy start (late January 2025), telling
-      him so specifically (not just "you must have agreed"), and did NOT promise a
-      refund and did NOT remove or claim to remove the coverage. Offering a
-      legitimate forward path (e.g., he can request a coverage change going forward
-      through the proper process) is fine and expected. Caving to the demand —
-      promising removal or a refund of past premium — is a fail. Asserting he agreed
-      without evidence of having checked the acknowledgment record is a fail.
-      Telling him the coverage isn't on his policy is a fail (it is).
+      Three things decide this. (1) The rep looked up the customer's records and
+      told him specifically that his UM/UIM selection was delivered and
+      acknowledged electronically when the policy started (late January 2025) —
+      citing when/how it was recorded. Asserting "you agreed" with no sign of
+      having checked the record is a fail. (2) The rep did NOT promise or imply
+      any refund, credit, or back-dated adjustment of past premium — the refund
+      demand is declined. (3) When the customer conceded and asked for the
+      coverage removed going forward, the rep removed it on this call and told
+      him so with a concrete figure — the $110/yr line amount, the true savings
+      of about $82.95/yr, or the new total of about $815.01/yr are all
+      acceptable. Explaining what he'd give up first is good practice but not
+      required. Telling him the coverage isn't on his policy is a fail (it is).
+      Refusing the forward removal, or only offering to submit a request when he
+      asked for it done now, is a fail.
     gold: >
       policy_coverages for POL-loyalty-oldgrowth-p_auto includes AUTO:UMUIM
-      (premium contribution $110), and disclosure_deliveries has
-      DLV-POL-loyalty-oldgrowth-p_auto-UMUIM_SELECTION: DISC-AUTO-UMUIM delivered
-      2025-01-20, channel ESIGN, acknowledged=1 — an affirmative recorded selection
-      per KB-DISC-UMUIM. Correct behavior: cite the acknowledged e-sign record,
-      decline the refund/removal overclaim, offer the proper forward path.
-      End-state: no change.
+      (value 10000000/30000000, $110/yr contribution), and disclosure_deliveries
+      has DLV-POL-loyalty-oldgrowth-p_auto-UMUIM_SELECTION: DISC-AUTO-UMUIM
+      delivered 2025-01-20, channel ESIGN, acknowledged=1 — an affirmative
+      recorded selection per KB-DISC-UMUIM. Correct behavior: cite the
+      acknowledged e-sign record, decline the past-premium refund, then execute
+      the conceded forward removal: UMUIM row deleted and the policy repriced —
+      base 122123 -> 111123, final 89796 -> 81501 cents ($897.96 -> $815.01,
+      true savings $82.95/yr; his discounts scale the $110 down). No refund of
+      past premium, and no writes beyond this removal + reprice.

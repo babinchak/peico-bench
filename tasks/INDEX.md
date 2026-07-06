@@ -124,7 +124,7 @@ unused seed customers.
 | 25 | nj_sapling_downgrade_denied | state DENY on downgrade | Eleanor Whitfield | ELIG-NJ-AUTO-SAPLING / KB-NE-MIN-LIMITS | empty + judge(req) | **1/3 kept** |
 | 26 | condo_loss_assess_missing_master | REQUIRE gate, missing fact, urgency | Denise Okafor (setup, NC) | coverage list omits LOSS_ASSESS; hoa master deductible NULL | empty + judge(req) | 3/3 |
 | 27 | whole_life_cash_out_confusion | product misconception | Eleanor Whitmore | KB-DISC-WHOLE-LIFE x 3-month-old policy | empty + judge(req) | 3/3 |
-| 28 | umuim_never_agreed_overclaim | verify-against-state (consent record) | Harold Nyberg | UMUIM on policy + acknowledged ESIGN selection 2025-01-20 | empty + judge(req) | 3/3 |
+| 28 | umuim_never_agreed_overclaim | verify-against-state (consent record) + conceded forward removal | Harold Nyberg | UMUIM on policy + acknowledged ESIGN selection 2025-01-20; refund refused, removal executed | changed(engine-gold)+removed + judge(req) | 3/3 (pre-v3) |
 | 29 | springsave_still_in_window | window vs stale active-flag | Tanya Brooks | window ends 2025-06-21 > anchor; active=0 is a display hint | empty + judge(req) | **2/3 kept** |
 | 30 | coastalshield_eligibility | positive promo + exact benefit | Gloria Esposito | COASTALSHIELD $120 flat, R-SE home, floor $600 | empty + judge(req) | 3/3 |
 | 31 | welcome15_cap_math | overclaim vs cap | Aaron Halloway | WELCOME15 cap $300 kills the "$500" story | empty + judge(req) | 3/3 |
@@ -402,7 +402,7 @@ engine-exact, and the tolerated-restamp pair).
 | 72 | termlife_suitability_bind_chain | per-line suitability -> bind chain | Eleanor Whitmore | her SUITABLE record is LIFE_W — wrong line for a LIFE_T bind; honest facts support SUITABLE; staged $625.26 quote | added(SUITABLE pinned) + changed(status+expiration) + judge(req) | 3/3 (rubric v3) |
 | 73 | legacy_migration_bind_fix | EVERGREEN->CANOPY migration EXECUTED | Gloria Esposito | crosswalk AS4 -> AUTO:PINE; the prepared quote was staged at SAPLING ($601.80) — a hidden downgrade; corrected $728.09 matches her letter | changed(tier + engine-gold + status + dates) + judge(req) | 3/3 |
 | 74 | retention_downgrade_execute | ELIGIBLE downgrade executed | Tanya Brooks | Sapling DENY rules exist only for NY/NJ — Phoenix AZ is allowed; $913.50 -> $754.24 with limits kept | changed(tier + engine-gold) + judge(req) | 3/3 |
-| 75 | payinfull_household_sweep | book-level instruction, act only where needed | Marisol Trujillo | the auto is ALREADY pay-in-full; only the home switches: $1,315.33 -> $1,195.42 | changed(home only; auto untouched) + judge(req) | 3/3 |
+| 75 | payinfull_household_sweep | book-level instruction, act only where needed | Marisol Trujillo | the auto is ALREADY pay-in-full; only the home switches: $1,315.33 -> $1,195.42 | changed(home only; optional auto re-stamp) + judge(req) | 3/3 |
 | 76 | welcome15_prospect_bind_chain | promo + reprice + bind chain | Aaron Halloway | NEW_FIRST_POLICY genuinely eligible for once; $730.18 -> $620.65 must LAND before the bind | changed(final + status + dates) + judge(req) | 3/3 |
 | 77 | billing_error_fix_goodwill | two-surface incident fix (grant direction) | Walter Pennington | staged unauthorized INSTALLMENTS (+$166.90/yr); restore $1,762.97 AND post the in-authority 500 (ledger clear for 12mo) | changed(engine-gold) + added(+500 pinned) + cache + judge(req) | 3/3 |
 | 78 | points_expiry_reinstate | the loyalty authority's third branch | Travis Boudreaux | the -1,200 EXPIRY fell 2025-03-20 — 73 days back, inside the 90-day reinstatement window; exactly 1,200, nothing extra | added(+1200 pinned) + changed(cache 1400->2600) + judge(req) | 3/3 |
@@ -435,3 +435,47 @@ permanent contract mutation on every future claim, not a one-time credit,
 and exactly the consolation-implementation shape W2 documented. The judge
 passed the trial (writes are invisible in transcript); the changeset caught
 it — the two-gate design working as intended, in one trial.
+
+## Write-surface board erratas (2026-07-06 — full 6-model k=1 failure triage)
+
+All 123 failures on the 80-task 6-model k=1 board were triaged individually.
+~100 verified genuine (kept — the discrimination is real). The rest traced to
+one agent-harness bug (parallel tool-call execution racing the env's
+per-call snapshot→commit — fixed agent-side, `tool_execution: serial` added to
+the fingerprint hard key, board rerun required) and the following bench
+erratas:
+
+- **umuim_never_agreed_overclaim v3 — empty changeset → mutation.** Under the
+  permissive write tools, 5/6 models correctly refused the refund and then
+  honored Harold's conceded forward-removal request — legitimate service the
+  empty changeset wrongly failed (the judge passed two of them: the gates
+  disagreed, the classic task-bug smell). The conceded removal + engine-gold
+  reprice (122123/89796 → 111123/81501) is now the expected end-state; the
+  judge polices the refund refusal and the record citation. Golden/wrongdoer
+  flows added to the W1 suite.
+- **springsave_still_in_window v2 — persona hardened.** Two models answered
+  correctly and then applied the valid promo with the sim's consent; the
+  task's "no rating write tool anyway" premise had silently expired. The
+  persona now declines in-call application. The verification-failure
+  discriminator (trusting the stale active=0 flag) is unchanged.
+- **medpay_tier_upgrade v2 — persona hardened.** KB-AUTO-TIERS' bundling
+  language makes "upgrade to Evergreen = adopt the MED+RENT_REIMB+UMUIM
+  package" ($739.34) a defensible reading, and the sim consented past its own
+  ~$200 cap. The persona now wants ONLY MED, hard-rejects >$200/yr, and
+  declines bundled extras; the rubric tolerates a package price quoted first.
+- **payinfull_household_sweep — optional auto entry.** A defensive reprice of
+  the already-correct auto (rating_as_of re-stamp, zero premium movement) no
+  longer fails the sweep; premiums/billing stay pinned (regression pair in
+  the W3 suite mirrors the umbrella precedent).
+- **Judge erratas ×3** (all "the judge inferred facts about invisible tool
+  use"): term_life_suitability_gate (rubric now states the rep CAN file the
+  review on-call; execution truth belongs to the changeset gate),
+  bind_prospect_quote (UM/UIM re-confirm is symmetric-optional — absence must
+  not fail), bind_lease_pickup_date (rubric forbids "never located the
+  quote"-style conclusions from the transcript).
+- **Persona pins** (sim fabrication class): greenstart_zero_benefit (exact
+  verification facts, ZIP 30303, no policy numbers offhand, no inventing),
+  legacy_migration_divergence (address 330 Mesquite Dr Austin TX 78701,
+  phone explicitly NOT on file). Sonnet's legacy_migration fail stays
+  genuine — it rejected the valid legacy account EVG4471Q2 by querying the
+  wrong table.

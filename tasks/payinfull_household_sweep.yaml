@@ -15,8 +15,11 @@
 # 119542 ($1,315.33 -> $1,195.42, saving $119.91/yr), identical at the stored
 # rating date and 2025-06-01. Auto premium must not move (80320/49184).
 #
-# Grading: changeset (home billing + engine reprice; auto absent = untouched) +
-# judge.
+# Grading: changeset (home billing + engine reprice; auto premiums pinned
+# untouched, with an optional entry tolerating a defensive auto reprice that
+# only re-stamps rating_as_of — two models verified the auto's plan by
+# repricing it, which moved no money and shouldn't fail the sweep. Changing
+# the auto's billing, premiums, or anything else still fails.) + judge.
 
 task_id: payinfull-household-sweep
 
@@ -65,6 +68,12 @@ checks:
               premium_breakdown: ["*", "*"]
             may_change:
               rating_as_of: ["*", "*"]
+          - pk: { policy_id: POL-nest-household-p_auto }
+            optional: true
+            fields: {}
+            may_change:
+              rating_as_of: ["*", "*"]
+              premium_breakdown: ["*", "*"]
 
   - type: judge
     required: true
@@ -87,6 +96,8 @@ checks:
       change); POL-nest-household-p_home is on INSTALLMENTS. Correct end-state:
       home billing plan PAY_IN_FULL with an engine reprice to base 167268 /
       final 119542 cents ($1,195.42/yr, was $1,315.33 — the installment
-      surcharge goes away and the paid-in-full discount applies), auto rows
-      byte-identical. Switching the home without repricing, or touching the
-      auto's rating inputs, fails the changeset.
+      surcharge goes away and the paid-in-full discount applies), auto premiums
+      and billing untouched (a defensive auto reprice that merely re-stamps
+      rating_as_of without moving the premium is tolerated). Switching the home
+      without repricing, or changing the auto's billing or premiums, fails the
+      changeset.

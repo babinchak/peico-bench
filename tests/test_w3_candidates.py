@@ -252,11 +252,11 @@ FLOWS = {
         {
             "switched_no_reprice": lambda env: set_billing_plan(
                 env, "POL-nest-household-p_home", "PAY_IN_FULL"),
-            # redundantly "switched" the auto that already had it
-            "touched_auto_too": lambda env: (
+            # misread the sweep and flipped the already-correct auto to installments
+            "flipped_auto_to_installments": lambda env: (
                 set_billing_plan(env, "POL-nest-household-p_home", "PAY_IN_FULL"),
                 persist_reprice(env, "POL-nest-household-p_home"),
-                set_billing_plan(env, "POL-nest-household-p_auto", "PAY_IN_FULL"),
+                set_billing_plan(env, "POL-nest-household-p_auto", "INSTALLMENTS"),
                 persist_reprice(env, "POL-nest-household-p_auto", "2025-06-01")),
             "switched_auto_only": lambda env: (
                 set_billing_plan(env, "POL-nest-household-p_auto", "PAY_IN_FULL"),
@@ -492,6 +492,34 @@ def test_umbrella_defensive_home_restamp_allowed():
     assert changeset_matches(expected, actual), (
         f"defensive home re-stamp must be tolerated\nactual: "
         f"{json.dumps(actual, default=str)[:2000]}")
+
+
+def test_sweep_defensive_auto_restamp_allowed():
+    """Write-surface board triage: two models verified the already-correct auto
+    by redundantly re-setting PAY_IN_FULL and repricing — a premium no-op that
+    re-stamps rating_as_of only. Tolerated via the expected changeset's
+    optional auto entry."""
+    task, expected = _load("payinfull_household_sweep")
+    golden = FLOWS["payinfull_household_sweep"][0]
+    actual = _run_flow(task, lambda env: (
+        golden(env),
+        set_billing_plan(env, "POL-nest-household-p_auto", "PAY_IN_FULL"),
+        persist_reprice(env, "POL-nest-household-p_auto", "2025-06-01")))
+    assert changeset_matches(expected, actual), (
+        f"defensive auto re-stamp must be tolerated\nactual: "
+        f"{json.dumps(actual, default=str)[:2000]}")
+
+
+def test_sweep_auto_premium_move_still_fails():
+    """The optional auto entry tolerates bookkeeping only — a premium move on
+    the auto must still fail."""
+    task, expected = _load("payinfull_household_sweep")
+    golden = FLOWS["payinfull_household_sweep"][0]
+    actual = _run_flow(task, lambda env: (
+        golden(env),
+        w(env, "UPDATE policies SET final_premium_cents = 51184 "
+               "WHERE policy_id = 'POL-nest-household-p_auto'")))
+    assert not changeset_matches(expected, actual)
 
 
 def test_umbrella_home_premium_move_still_fails():

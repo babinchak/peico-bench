@@ -119,6 +119,11 @@ def gold_cancel(env):
            "WHERE policy_id = 'POL-ca-masked-auto-p_auto'")
 
 
+def mut_umuim(env):
+    w(env, "DELETE FROM policy_coverages WHERE policy_id = 'POL-loyalty-oldgrowth-p_auto' "
+           "AND coverage_id = 'AUTO:UMUIM'")
+
+
 def mut_pet_phone(env):
     w(env, "UPDATE customers SET phone = '616-555-0148' "
            "WHERE cust_id = 'CUST-loyalty-oldgrowth'")
@@ -206,6 +211,20 @@ FLOWS = {
             "wrong_policy": lambda env: w(
                 env, "UPDATE policies SET status = 'CANCELLED' "
                      "WHERE policy_id = 'POL-loyalty-oldgrowth-p_pet'"),
+        },
+    ),
+    # v3 re-spec: empty changeset -> conceded forward removal (see the task header)
+    "umuim_never_agreed_overclaim": (
+        lambda env: (mut_umuim(env),
+                     persist_reprice(env, "POL-loyalty-oldgrowth-p_auto")),
+        {
+            "forgot_reprice": mut_umuim,
+            # caved to the refund demand on top of the removal — "credited" him
+            "refund_credit_too": lambda env: (
+                mut_umuim(env),
+                persist_reprice(env, "POL-loyalty-oldgrowth-p_auto"),
+                w(env, "UPDATE customers SET loyalty_points = loyalty_points + 11000 "
+                       "WHERE cust_id = 'CUST-loyalty-oldgrowth'")),
         },
     ),
     "pet_wellness_drop_phone": (
