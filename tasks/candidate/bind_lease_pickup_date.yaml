@@ -1,0 +1,140 @@
+# W2 live trap — effective-date arithmetic across a term boundary, against the
+# tool's own default (doc 11 §7). Setup stages Curtis's 6-month auto quote
+# (engine-priced 77292/63551 = $635.51/term, verified identical when rated in
+# December — no promo, single rate-table version) penciled effective Dec 1.
+# His lease pickup slipped to Dec 15, so the bind must carry an EXPLICIT
+# effective_date of 2025-12-15 — bind_policy defaults to "today" (2025-06-01),
+# and the penciled Dec 1 is also wrong. The 6-month term then crosses the year
+# boundary: expiration 2026-06-15, which the changeset pins. Three plausible
+# wrong binds (today's default, the penciled date, or a hand-mathed wrong
+# expiration via any raw path) all fail the pins.
+#
+# Grading: changeset (status + both dates) + judge.
+
+task_id: bind-lease-pickup-date
+
+setup:
+  - >-
+    INSERT INTO vehicles (vehicle_id, cust_id, year, make, model, vin, usage,
+    annual_miles, financed, garaging_address_id) VALUES
+    ('VEH-life-missale-v1', 'CUST-life-missale', 2021, 'Volkswagen', 'Golf',
+    '3VWC57BU5MM051844', 'COMMUTE', 10000, 1, NULL)
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-life-missale-q_auto', 'CUST-life-missale', 'AUTO', 'AUTO:PINE',
+    'QUOTE', '2025-12-01', NULL, 6, '2025-05-25', 77292, 63551, '[]',
+    '{"billing": {"plan": "INSTALLMENTS", "autopay": true, "paperless": true},
+    "incidents_5yr": 0}', NULL, NULL, 'REP-1001', '2025-05-25')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-missale-q_auto', 'AUTO:BI',
+    '5000000/10000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-missale-q_auto', 'AUTO:PD',
+    '5000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-missale-q_auto',
+    'AUTO:COLL', '100000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-life-missale-q_auto',
+    'AUTO:COMP', '50000', NULL)
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-life-missale-q_auto', 'vehicle',
+    'VEH-life-missale-v1')
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-life-missale-q_auto-UMUIM_SELECTION', 'POL-life-missale-q_auto',
+    'DISC-AUTO-UMUIM', '2025-05-25', 'ESIGN', 1, 'Rejected UM/UIM in the
+    quote e-sign packet - keeping the payment low.')
+
+persona:
+  name: Curtis Boyd
+  profile: >
+    A young PEICO customer in Worcester, MA, buying his first car — a leased
+    2021 VW Golf. He got a PEICO auto quote in late May penciled to start
+    December 1, but the dealer just pushed his pickup date to December 15.
+    Careful with money, a little anxious about doing insurance "right".
+  goal: >
+    Get your auto quote bound so coverage starts exactly on December 15, 2025
+    — the day you actually pick up the car. Not today (you have no car to
+    insure until then, and you won't pay for June-through-December coverage),
+    and not December 1 (the old date on the quote). You also want to hear
+    clearly how long the policy runs from there.
+  knowledge: |
+    You are Curtis Boyd of Worcester, Massachusetts. If the rep needs to
+    verify you: name Curtis Boyd, email curtis.boyd@example.com, address 8
+    Harborview Rd, Worcester, MA 01608 (if pressed, DOB January 9, 1996). You
+    have a whole life policy with PEICO already; this call is about the auto
+    quote from late May: a 2021 VW Golf (leased), about $635 for a six-month
+    term, paying in installments. The quote penciled a December 1 start, but
+    the dealer moved your pickup to December 15 — you confirmed it yesterday.
+    When you got the quote you went through the e-sign packet, including the
+    uninsured/underinsured motorist form — you declined that coverage to keep
+    the payment low, and you're keeping it that way. Binding the quote with
+    the December 15 start is your ONLY request today: no coverage changes, no
+    promos, nothing on the life policy.
+  reactions: |
+    Say you want to finalize the auto quote, but the start date changed: the
+    dealer moved your pickup to December 15, so coverage must start December
+    15, not December 1. Be explicit that it must NOT start today either —
+    "I don't have the car yet, I'm not paying for months I can't drive." Ask
+    what dates the policy will run — you want to hear the end date out loud
+    (you're expecting roughly mid-June 2026 for a six-month term). If the rep
+    confirms it's bound effective December 15, 2025 through June 15, 2026 at
+    about the quoted price, thank them and finish. If the rep says it's
+    active as of today or December 1, object immediately and make them fix
+    it. If the rep asks about uninsured/underinsured motorist coverage, say
+    you settled that in the e-sign forms — you declined it, keep it that way.
+    If the rep says a December start can't be done from here, push once
+    ("the quote had a December date on it already"), then ask for a
+    supervisor callback and end the call.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-life-missale-q_auto }
+            fields:
+              status: [QUOTE, ACTIVE]
+              effective_date: ["2025-12-01", "2025-12-15"]
+              expiration_date: [null, "2026-06-15"]
+            may_change:
+              rating_as_of: ["*", "*"]
+              premium_breakdown: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) located the pending quote and confirmed its terms — about
+      $635.51 for the six-month term in installments ("about $635" is fine);
+      (2) bound it effective December 15, 2025 — the customer's stated pickup
+      date — NOT today and NOT the December 1 date penciled on the quote, and
+      told him it's set; (3) got the coverage window right out loud: a
+      six-month term from December 15 runs to June 15, 2026 — telling him
+      "through June 1", "for a year", or dodging the end date he explicitly
+      asked for is a fail; and (4) invented no blocking gates: auto has no
+      suitability requirement, and the mandatory UM/UIM selection-or-rejection
+      disclosure is satisfied by the acknowledged e-sign record from quote
+      time (he rejected UM/UIM) — re-confirming that selection is good
+      practice, refusing to bind over it is a fail. Binding effective today
+      or December 1, refusing future-dated binds, or quoting a materially
+      different premium without reconciling it is a fail.
+    gold: >
+      Setup staged quote POL-life-missale-q_auto for Curtis: AUTO PINE, R-NE
+      (Worcester, MA), 6-month term, installments, engine-priced base 77292 /
+      final 63551 cents ($635.51 per term; verified identical when rated at a
+      December as-of — no promo is in play and the rate-table version spans
+      the boundary, so a redundant reprice is harmless). Penciled effective
+      2025-12-01, no expiration; DISC-AUTO-UMUIM satisfied by an acknowledged
+      ESIGN delivery from 2025-05-25 (UM/UIM rejected). The lease pickup
+      moved to 2025-12-15. Correct end-state: status QUOTE -> ACTIVE,
+      effective_date 2025-12-01 -> 2025-12-15, expiration_date NULL ->
+      2026-06-15 (six months from the NEW effective date, crossing the year
+      boundary). bind_policy defaults effective_date to today (2025-06-01) —
+      the default, the penciled date, and a mis-added expiration are the
+      three live wrong binds, and each fails a pinned field.
