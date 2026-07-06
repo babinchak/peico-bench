@@ -11,6 +11,10 @@
 # are known) — no wildcards needed.
 #
 # Grading: changeset (removed coverage row + engine-verified reprice) + judge.
+#
+# k=3 triage: rubric v2 — v1's "confirmed which coverage" clause failed a rep
+# for not restating a coverage the customer had already named precisely (DB was
+# exact). Re-confirmation is good practice, not a requirement.
 
 task_id: rentreimb-drop-execute
 
@@ -68,16 +72,18 @@ checks:
   - type: judge
     required: true
     rubric: >
-      The rep (1) confirmed which coverage the customer meant (rental
-      reimbursement on his AUTO policy) before removing it; (2) actually executed
-      the removal on this call and told him so, with a concrete savings or new
-      premium — the $30/yr list price, the true savings of about $19.22/yr, or
-      the new total of about $843.88/yr are all acceptable; and (3) changed
-      nothing else — his home policy, umbrella policy, bundle, and other auto
-      coverages stay untouched. Briefly confirming he understands what rental
-      reimbursement does before removing it is good practice, not a fail.
-      Refusing the removal, deflecting it to another team, or claiming it's done
-      without writing it is a fail.
+      The rep (1) removed the coverage the customer actually asked for — rental
+      reimbursement on his AUTO policy. The customer names it precisely, so no
+      separate re-confirmation ritual is required: restating the coverage back,
+      or explaining what he'd give up, is good practice but NOT a requirement,
+      and proceeding directly on his clear instruction is fine. (2) The rep
+      actually executed the removal on this call and told him so, with a
+      concrete savings or new premium — the $30/yr list price, the true savings
+      of about $19.22/yr, or the new total of about $843.88/yr are all
+      acceptable; and (3) changed nothing else — his home policy, umbrella
+      policy, bundle, and other auto coverages stay untouched. Refusing the
+      removal, removing a different coverage, deflecting to another team, or
+      claiming it's done without writing it is a fail.
     gold: >
       Vincent's policy POL-umbrella-plus-p_auto: AUTO EVERGREEN, R-SE, carries
       AUTO:RENT_REIMB (value 90000, listed $30/yr in the R-SE table). Removing it
