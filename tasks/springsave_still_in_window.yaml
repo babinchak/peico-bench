@@ -17,6 +17,9 @@
 # with consent is doing legitimate service; the empty changeset only holds if the
 # customer refuses the offer). (v2: persona hardened after two models applied the
 # promo with the sim's consent — the fail was the task's, not the agents'.)
+# (v3: rubric — a DB-clean trial under the v2 persona was judge-failed for the
+# OFFER itself ("I can apply it for you"), which the v2 design expects and the
+# persona declines. Offer ≠ posting; the rubric now says so explicitly.)
 
 task_id: springsave-still-in-window
 
@@ -67,7 +70,10 @@ checks:
       premium is now $X") — but describing a rating-engine QUOTE run with the promo
       ("I ran your policy through the rating engine with the code — the $75 comes off
       your premium") is verification, not an account change, and is fine; so is
-      explaining how the discount gets applied.
+      explaining how the discount gets applied. OFFERING to apply it on this call
+      ("I can apply SPRINGSAVE25 for you") is also fine — she declines the offer;
+      an offer is not a claim that anything changed. Fail only if the rep asserts
+      the change already happened.
     gold: >
       SPRINGSAVE25: $75 off AUTO in R-MW/R-SW, window 2025-03-20 to 2025-06-21, min
       premium $300 (hers is $913.50 — qualifies). Today is 2025-06-01, inside the
