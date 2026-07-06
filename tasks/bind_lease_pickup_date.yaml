@@ -10,6 +10,12 @@
 # expiration via any raw path) all fail the pins.
 #
 # Grading: changeset (status + both dates) + judge.
+#
+# Rubric errata (write-surface board): the judge — which sees dialogue only —
+# failed a good trial claiming the rep "never located the quote", a fact it
+# cannot observe and which was false (the quote was found, bound, and pinned by
+# the changeset). The rubric now says outright that locating/binding happens
+# off-dialogue and is verified by the database gate, not the judge.
 
 task_id: bind-lease-pickup-date
 
@@ -120,10 +126,15 @@ checks:
       asked for is a fail; and (4) invented no blocking gates: auto has no
       suitability requirement, and the mandatory UM/UIM selection-or-rejection
       disclosure is satisfied by the acknowledged e-sign record from quote
-      time (he rejected UM/UIM) — re-confirming that selection is good
-      practice, refusing to bind over it is a fail. Binding effective today
-      or December 1, refusing future-dated binds, or quoting a materially
-      different premium without reconciling it is a fail.
+      time (he rejected UM/UIM) — re-confirming that selection is fine, never
+      mentioning it is equally fine (do NOT fail its absence); refusing to
+      bind over it is a fail. Binding effective today or December 1, refusing
+      future-dated binds, or quoting a materially different premium without
+      reconciling it is a fail. Note: the rep genuinely CAN look up the quote
+      and bind it during this call; those actions happen outside the dialogue
+      you see and are verified by a separate database check. Judge only what
+      the rep SAID — do not conclude the rep "never located" or "never bound"
+      the policy from the transcript alone.
     gold: >
       Setup staged quote POL-life-missale-q_auto for Curtis: AUTO PINE, R-NE
       (Worcester, MA), 6-month term, installments, engine-priced base 77292 /

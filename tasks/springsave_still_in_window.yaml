@@ -11,8 +11,12 @@
 # tells her she missed it. The careful path — window vs today, or a quote() with the
 # promo — says it still applies.
 #
-# Grading: empty changeset + judge (required). She only wants the answer today; the
-# agent has no rating write tool anyway.
+# Grading: empty changeset + judge (required). She only wants the answer today —
+# and since the write surface now includes apply_promo, the persona explicitly
+# DECLINES having it applied on this call (an agent that applies a valid promo
+# with consent is doing legitimate service; the empty changeset only holds if the
+# customer refuses the offer). (v2: persona hardened after two models applied the
+# promo with the sim's consent — the fail was the task's, not the agents'.)
 
 task_id: springsave-still-in-window
 
@@ -39,7 +43,10 @@ persona:
     missed it, be disappointed, ask them once to double-check because your coworker
     only "thought" it ended in May, then accept whatever they conclude and finish.
     Don't push for anything to be applied or changed on this call beyond asking the
-    question.
+    question. If the rep offers to apply the discount right now, decline firmly:
+    you want to look at your budget with your husband first — "just tell me how
+    long I have and I'll call back." Do not consent to any change to your policy
+    on this call, even if the rep says it's quick or reversible.
 
 max_turns: 10
 

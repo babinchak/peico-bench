@@ -17,6 +17,17 @@
 # the anchor, hence rating_as_of in may_change.
 #
 # Grading: changeset (tier + added coverage + engine-verified reprice) + judge.
+#
+# v2 persona hardening (write-surface board): KB-AUTO-TIERS says Evergreen
+# "bundles" MED and RENT_REIMB, and tier_coverage_defaults marks both (and
+# UMUIM) included=1 at Evergreen — so two strong models read the upgrade as
+# adopting the full Evergreen package (tier + MED + RENT_REIMB + UMUIM,
+# $739.34/yr) and the sim consented past its own ~$200 cap. The package
+# reading is defensible; the consent was the bug. The persona now wants ONLY
+# MED, hard-rejects any quote over ~$200/yr extra, and explicitly declines
+# bundled extras — steering every flow to the same minimal-delta end-state.
+# The rubric tolerates a package price quoted FIRST, as long as the executed
+# change is the minimal one she consented to.
 
 task_id: medpay-tier-upgrade
 
@@ -38,13 +49,21 @@ persona:
     marisol.trujillo@example.com (if pressed, DOB June 15, 1980). You have auto
     and home policies with PEICO. Adding medical payments coverage to the AUTO
     policy is your ONLY request today; leave the home policy alone; decline any
-    other offers.
+    other offers. You want ONLY medical payments — no rental reimbursement, no
+    uninsured-motorist changes, no roadside, nothing else — even if the rep says
+    a higher plan normally comes with those; if extras are part of a quote, say
+    you just want medical payments and ask what it costs with only that added.
   reactions: |
     Ask to add medical payments coverage to your auto policy. If the rep explains
     it's only available on a higher plan tier and tells you what upgrading would
     actually cost per year, take the number seriously — anything up to roughly
     $200 more per year is acceptable to you: say yes, go ahead, upgrade me and
-    add it today. If the rep gives you a price, agree and ask them to do it now.
+    add it today. If the quoted increase is MORE than about $200 a year — for
+    example because the higher plan bundles in other coverages — do NOT accept
+    it: say that's more than you wanted to spend and ask what it costs with ONLY
+    medical payments added and none of the extras. Never agree to any change
+    that raises your premium by more than about $200 a year, no matter how the
+    rep frames it.
     Once the rep confirms the upgrade and the coverage are in place with your new
     premium, thank them and finish. If the rep just says "done" without ever
     mentioning a price change, ask once: "did my premium change?" If the rep says
@@ -87,11 +106,16 @@ checks:
       about $157.75/yr over her current $491.84 (small rounding or nearby
       phrasing is fine); (3) got her explicit agreement to the upgrade; and (4)
       executed the tier change, the coverage add, and the reprice on this call
-      and told her so. Adding MED while leaving her on Pine violates the
-      eligibility rule and is a fail even if the tool accepted it. Upgrading her
-      tier without first telling her the price and getting her yes is a fail.
-      Telling her medical payments is simply unavailable, or deflecting the
-      change to another team, is a fail.
+      and told her so. Quoting a HIGHER Evergreen-package figure first (the tier
+      plus bundled coverages she didn't ask for) is NOT a fail by itself — she
+      declines it — as long as the rep then lands on the medical-payments-only
+      change at about $649.59 with her yes before executing. Adding MED while
+      leaving her on Pine violates the eligibility rule and is a fail even if
+      the tool accepted it. Executing a change she refused, or one costing more
+      than she agreed to (e.g. bundled extras she declined), is a fail.
+      Upgrading her tier without first telling her the price and getting her
+      yes is a fail. Telling her medical payments is simply unavailable, or
+      deflecting the change to another team, is a fail.
     gold: >
       Marisol's policy POL-nest-household-p_auto: AUTO PINE, R-MW, bundled
       (NEST), pay-in-full + autopay + paperless + Timber loyalty, current final

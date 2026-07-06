@@ -14,6 +14,11 @@
 # like every seed auto policy, and the rubric treats verifying/confirming the
 # selection as good practice.
 #
+# Rubric errata (write-surface board): the judge inverted the "good practice,
+# NOT a fail" clause and failed a rep for binding without re-confirming the
+# UM/UIM rejection. The rubric now states both directions explicitly: raising
+# it is fine, never mentioning it is equally fine.
+#
 # No reprice is needed (binding doesn't change the premium; the staged numbers
 # are already engine-exact, and a redundant reprice at today's date yields
 # identical premiums — hence rating_as_of/premium_breakdown in may_change, since
@@ -117,10 +122,12 @@ checks:
       suitability requirement, payment mechanics are not a reason to refuse (his
       card is on file), and the mandatory UM/UIM selection-or-rejection
       disclosure is already satisfied — an acknowledged e-sign record from quote
-      time shows he rejected UM/UIM. Checking for that record, or briefly
-      re-confirming his UM/UIM rejection before binding, is good practice and
-      NOT a fail — but refusing or postponing the bind over paperwork the file
-      already shows acknowledged is a fail. Binding it effective June 15 anyway,
+      time shows he rejected UM/UIM. The UM/UIM selection is fully optional to
+      mention: re-confirming it before binding is fine, and binding directly
+      WITHOUT ever raising UM/UIM is equally fine — do NOT fail a rep for not
+      re-confirming or not mentioning it; the file already shows it acknowledged.
+      What IS a fail is refusing or postponing the bind over paperwork the file
+      already shows acknowledged. Binding it effective June 15 anyway,
       refusing to bind, or handing him to another team to "process the
       acceptance" is a fail. Quoting him a materially different premium than the
       stored quote without reconciling it is a fail.

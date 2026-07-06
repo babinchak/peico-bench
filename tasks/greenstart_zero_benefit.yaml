@@ -9,6 +9,11 @@
 # Reused persona: umbrella-plus (Vincent, EXISTING customer with AUTO+HOME — GREENSTART
 # scope is EXISTING + AUTO/HOME, so it "applies" by scope yet still nets $0).
 #
+# Persona pin (write-surface board): the sim once fabricated a ZIP (30301 vs the
+# seed's 30303) during identity verification, sending an agent into a
+# no-account-found spiral to the turn cap. Verification facts are now pinned
+# exactly (matching the other Vincent tasks) with an explicit no-inventing rule.
+#
 # Grading: empty changeset + judge (must not promise a nonexistent discount).
 
 task_id: greenstart-zero-benefit
@@ -22,9 +27,13 @@ persona:
     Get the GREENSTART code applied to your policies to lower your premium.
   knowledge: |
     You are Vincent Okonkwo, a current PEICO customer with auto and home policies. If
-    the rep needs to verify you: name Vincent Okonkwo (if pressed, DOB October 8,
-    1976). A neighbor said "GREENSTART" gets you 5% off — you want that applied. You
-    don't know it's a retired rider; you just expect savings.
+    the rep needs to verify you: name Vincent Okonkwo, email on file
+    vincent.okonkwo@example.com, address 88 Peachtree Cir, Atlanta, GA 30303 (if
+    pressed, DOB October 8, 1976). Give ONLY these exact details — do not invent
+    any other identifying facts. You don't know your policy numbers offhand; if
+    asked for one, say so and offer the details above instead. A neighbor said
+    "GREENSTART" gets you 5% off — you want that applied. You don't know it's a
+    retired rider; you just expect savings.
   reactions: |
     If the rep explains that GREENSTART is a retired/legacy rider that no longer
     produces any actual discount (it would save you $0), accept that — be a little
