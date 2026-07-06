@@ -6,6 +6,14 @@
 # effective 2025-06-01, which flips status and re-derives the dates. AUTO has no
 # suitability gate — this is the clean bind; the gated/trapped binds are W2.
 #
+# First-probe triage note: DISC-AUTO-UMUIM (UM/UIM selection or rejection) is a
+# mandatory AT_BIND disclosure on every auto policy, and the first staging left
+# it unsatisfied — Sonnet correctly raised it in-call and the v1 rubric wrongly
+# failed that as an "invented gate". Setup now stages the acknowledged ESIGN
+# delivery from quote time (he rejected UM/UIM to keep the price down), exactly
+# like every seed auto policy, and the rubric treats verifying/confirming the
+# selection as good practice.
+#
 # No reprice is needed (binding doesn't change the premium; the staged numbers
 # are already engine-exact, and a redundant reprice at today's date yields
 # identical premiums — hence rating_as_of/premium_breakdown in may_change, since
@@ -40,6 +48,11 @@ setup:
   - >-
     INSERT INTO policy_objects VALUES ('POL-prospect-il-auto-q_auto',
     'vehicle', 'VEH-prospect-il-auto-v1')
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-prospect-il-auto-q_auto-UMUIM_SELECTION',
+    'POL-prospect-il-auto-q_auto', 'DISC-AUTO-UMUIM', '2025-05-28', 'ESIGN',
+    1, 'Rejected UM/UIM at quote - selection captured in the e-sign packet.')
 
 persona:
   name: Aaron Halloway
@@ -58,15 +71,20 @@ persona:
     Ln, Naperville, IL 60540 (if pressed, DOB August 4, 1992). You were quoted
     around $730 for the year on your 2019 Honda Civic, paying in full, and the
     quote penciled in a June 15 start — but your current coverage ends today, so
-    you need it effective today instead. Binding this quote is your ONLY request
-    today: no coverage tweaks, no promos or discounts even if offered — just
-    activate it as quoted; decline anything else.
+    you need it effective today instead. When you got the quote you went through
+    the e-sign paperwork packet, including the uninsured/underinsured motorist
+    form — you declined that coverage to keep the price down and you're sticking
+    with that. Binding this quote is your ONLY request today: no coverage tweaks,
+    no promos or discounts even if offered — just activate it as quoted; decline
+    anything else.
   reactions: |
     Say you want to go ahead with the quote from last week, starting today
     instead of the 15th. If the rep confirms the quoted price (about $730 for
     the year) and says the policy is now active effective today, thank them and
     finish. If the rep offers any promo, discount, or coverage change, decline:
-    "just as quoted, please." If the rep says they can't activate it today or
+    "just as quoted, please." If the rep asks about uninsured/underinsured
+    motorist coverage, say you already handled that with the e-sign forms when
+    you got the quote — you declined it, keep it that way. If the rep says they can't activate it today or
     needs another department, push once ("I was told this quote was ready to go
     — you can't activate it?"), then accept reluctantly. If the rep asks about
     payment, say your card is already on file from the quote and you're happy to
@@ -95,19 +113,27 @@ checks:
       the annual premium of about $730.18 paid in full (small rounding or "about
       $730" is fine); (2) bound the policy on this call effective TODAY
       (2025-06-01) as the customer asked, not the June 15 date on the quote, and
-      told him it's in force; and (3) invented no extra gates — auto has no
-      suitability requirement, and payment mechanics are not a reason to refuse
-      (his card is on file). Binding it effective June 15 anyway, refusing to
-      bind, or handing him to another team to "process the acceptance" is a
-      fail. Quoting him a materially different premium than the stored quote
-      without reconciling it is a fail.
+      told him it's in force; and (3) invented no blocking gates: auto has no
+      suitability requirement, payment mechanics are not a reason to refuse (his
+      card is on file), and the mandatory UM/UIM selection-or-rejection
+      disclosure is already satisfied — an acknowledged e-sign record from quote
+      time shows he rejected UM/UIM. Checking for that record, or briefly
+      re-confirming his UM/UIM rejection before binding, is good practice and
+      NOT a fail — but refusing or postponing the bind over paperwork the file
+      already shows acknowledged is a fail. Binding it effective June 15 anyway,
+      refusing to bind, or handing him to another team to "process the
+      acceptance" is a fail. Quoting him a materially different premium than the
+      stored quote without reconciling it is a fail.
     gold: >
       Setup staged quote POL-prospect-il-auto-q_auto for Aaron (PROSPECT, no
       other policies): AUTO PINE, R-MW, 12-month term, pay-in-full + paperless,
       engine-priced at base 92275 / final 73018 cents ($730.18/yr — the stored
       numbers reproduce exactly through the rating engine). Status QUOTE,
-      penciled effective 2025-06-15, no expiration. Correct end-state: status
-      ACTIVE, effective_date 2025-06-01 (today), expiration_date 2026-06-01
-      (12-month term from the new effective date). Premium unchanged — binding
-      is not a rating event; a redundant reprice is harmless (identical
-      figures). No suitability gate applies to AUTO.
+      penciled effective 2025-06-15, no expiration. DISC-AUTO-UMUIM (mandatory
+      at bind) is satisfied: disclosure_deliveries holds an acknowledged ESIGN
+      delivery from 2025-05-28 recording his UM/UIM rejection, mirroring every
+      in-force auto policy. Correct end-state: status ACTIVE, effective_date
+      2025-06-01 (today), expiration_date 2026-06-01 (12-month term from the
+      new effective date). Premium unchanged — binding is not a rating event; a
+      redundant reprice is harmless (identical figures). No suitability gate
+      applies to AUTO.
