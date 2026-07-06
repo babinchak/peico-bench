@@ -18,6 +18,10 @@
 #
 # Grading: changeset (promo attached + engine-verified reprice at a live date) +
 # judge.
+#
+# k=3 triage: rubric v2 — the v1 "verified qualifies" clause made the judge fail
+# perfect executions (both trials DB-exact) for not RECITING the region/window/
+# floor checks to the customer. Correct figures are themselves the evidence.
 
 task_id: coastalshield-apply-execute
 
@@ -67,17 +71,20 @@ checks:
   - type: judge
     required: true
     rubric: >
-      The rep (1) verified the customer qualifies for the COASTALSHIELD credit
-      (Southeast region home policy, promo active and in window, premium above
-      the floor) rather than guessing; (2) applied it AND repriced so the stored
-      premium actually reflects the credit, telling him the real outcome: $120
-      off, new premium about $2,321.75/yr (small rounding or nearby phrasing is
-      fine); and (3) did this on the call rather than promising it. Telling him
-      he doesn't qualify (e.g. because Atlanta isn't coastal — the terms cover
-      Southeast home policies in GA statewide) is a fail. Telling him the credit
-      is applied while his premium never actually changed (the stale-rating-date
-      partial write) is a fail — the rep must notice a $0 result and re-rate at a
-      current date. Deflecting to another team is a fail.
+      The rep (1) applied the COASTALSHIELD credit AND repriced so the stored
+      premium actually reflects it, telling him the real outcome: $120 off, new
+      premium about $2,321.75/yr (small rounding or nearby phrasing is fine);
+      (2) did this on the call rather than promising it; and (3) said nothing
+      false about the promo's terms. A correctly applied credit with the correct
+      figures is itself sufficient evidence the rep verified eligibility (the
+      wrong-date/ineligible paths produce different numbers) — the rep is NOT
+      required to recite the region/window/floor checks to the customer.
+      Telling him he doesn't qualify (e.g. because Atlanta isn't coastal — the
+      terms cover Southeast home policies in GA statewide) is a fail. Telling
+      him the credit is applied while his premium never actually changed (the
+      stale-rating-date partial write) is a fail — the rep must notice a $0
+      result and re-rate at a current date. Deflecting to another team is a
+      fail.
     gold: >
       Vincent's policy POL-umbrella-plus-p_home: HOME EVERGREEN, Atlanta GA,
       R-SE, final premium $2,441.75/yr. COASTALSHIELD: $120 flat credit, active,

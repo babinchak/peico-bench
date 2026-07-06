@@ -14,6 +14,10 @@
 # grades clean execution.
 #
 # Grading: changeset (added coverage row + engine-verified reprice) + judge.
+#
+# k=3 triage: rubric v2 — added the gap_add discrepancy clause (interim estimate
+# corrected to the exact engine figures at confirmation is passable; the final
+# confirmed number is what she acts on). DB was exact in the failed trial.
 
 task_id: roadside-add-execute
 
@@ -78,7 +82,10 @@ checks:
       roadside is unavailable on her tier (e.g. "Sequoia-only") is a fail — that
       confuses ROAD with the OEM rule. Deflecting the add to another team or
       process instead of performing it, or claiming it's done without writing it,
-      is a fail.
+      is a fail. Quoting an interim estimate and then a different figure is
+      sloppy but passable ONLY if the final stated increase or total is one of
+      the correct figures above ($25/yr list, ~$20.27/yr true, or ~$1,165.84
+      total) — the final confirmed number is what she acts on.
     gold: >
       Eleanor's policy POL-ne-auto-pref-p_auto: AUTO EVERGREEN, R-NE, 12-month
       term, current final premium $1,145.57/yr. KB-AUTO-TIERS: ROAD is included
