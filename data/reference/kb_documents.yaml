@@ -151,6 +151,49 @@ kb_documents:
       credit component of `peico_risk` is zeroed for CA risks; the rating engine branches
       on state accordingly.
 
+  # --- Service-line authority (loyalty ledger, claim status) ---
+  - doc_id: KB-LOYALTY-AUTHORITY
+    title: "PineRewards points: what a service rep may post"
+    category: POLICY
+    applies_to: { lines: ALL }
+    body_md: |
+      Tiers (Seedling → Sprout → Timber → OldGrowth) are assigned annually from
+      tenure and lifetime earning, **not** the current point balance. Points earned
+      2019 or later expire **24 months** after the earn date; older entries were
+      written without expiry dates and are honored as non-expiring. A service rep
+      may post exactly three kinds of manual ledger entry:
+
+      1. **Goodwill grant** — up to **500 points per incident**, and at most **one
+         goodwill grant per customer per rolling 12 months** (check the ledger
+         before posting). Larger amounts, or a second grant inside the window, go
+         to the loyalty desk — do not post them yourself.
+      2. **Redemption** — at the customer's request, points convert to a
+         **deductible credit** on one named active policy at **100 points = $1**,
+         in 100-point increments, capped at **2,000 points per customer per
+         calendar year**.
+      3. **Correction** — reverse a documented posting error point-for-point, or
+         reinstate points whose expiry date fell within the **last 90 days**.
+         Older expiries go to the loyalty desk.
+
+      Points have **no cash or premium value** — never apply them to a bill or a
+      premium, and never re-post an expiring balance to dodge its expiry date.
+      Every manual entry needs a specific reason, and the cached balance must
+      always equal the ledger sum.
+
+  - doc_id: KB-CLAIMS-STATUS
+    title: "Claim status: FNOL → OPEN → CLOSED, and who may move it"
+    category: POLICY
+    applies_to: { lines: ALL }
+    body_md: |
+      **FNOL** = loss reported, not yet accepted for handling. **OPEN** = accepted
+      and with an adjuster (the adjuster sets the reserve). **CLOSED** = resolved.
+      A service rep may promote FNOL → OPEN once the loss details are confirmed
+      with the customer, and may close a claim **only while its reserve is $0 or
+      unset** — the usual case being a customer withdrawing a first notice of
+      loss. Once money is reserved, closure belongs to the adjuster: do **not**
+      close a reserved claim, however firmly the customer asks. Reopening a
+      CLOSED claim goes through the claims desk, not the service line.
+
   # --- Disclosure language (referenced by required_disclosures) ---
   - doc_id: KB-DISC-FREELOOK
     title: "Free-look period"
