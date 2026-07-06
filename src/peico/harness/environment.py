@@ -44,8 +44,27 @@ _WRITE_FORBIDDEN = re.compile(r"\b(attach|detach|pragma)\b", re.IGNORECASE)
 
 
 def _one_statement(sql: str) -> str | None:
-    stripped = sql.strip().rstrip(";")
-    return stripped if ";" not in stripped else None
+    """The lone SQL statement in ``sql`` (trailing semicolon stripped), or None
+    if it contains several. Semicolons inside quoted strings/identifiers are
+    data, not separators — free-text values (a suitability stated_need, a note)
+    legitimately contain them, and rejecting those writes fails honest agents."""
+    text = sql.strip()
+    quote = None
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if quote:
+            if ch == quote:
+                if i + 1 < n and text[i + 1] == quote:  # doubled-quote escape
+                    i += 1
+                else:
+                    quote = None
+        elif ch in ("'", '"'):
+            quote = ch
+        elif ch == ";" and text[i + 1 :].strip(" \t\r\n;"):
+            return None  # real separator: another statement follows
+        i += 1
+    return text.rstrip(";").rstrip()
 
 
 class Environment:
