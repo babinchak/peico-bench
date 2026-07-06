@@ -1,4 +1,4 @@
-# Task set (50 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
+# Task set (60 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
 
 These cases were authored from the domain spec (the reference rules, KB docs, and
 golden personas) **before** running the agent, so the agent's score is a
@@ -266,9 +266,60 @@ each in the grading form that's actually robust today:
   premiums reproduce to the cent, and rate-table windows were checked to span
   both the policy's `rating_as_of` and the world anchor). A changeset-gated
   pricing task still isn't possible — the agent has no endorsement/re-rate
-  write tool and there is no `quotes` table to diff.
+  write tool and there is no `quotes` table to diff. *(Superseded by batch W1:
+  changeset-gated pricing is now the norm — see below.)*
 - **Positive "add a coverage"** — `gap_add_true_price` (#41) covers the
   eligibility + pricing half (empty changeset: the add is escalated, not
   written). The `added`-row changeset version still waits on a write tool.
+  *(Delivered: #41 re-specced as an executed mutation in the write-surface
+  epoch, and W1 adds more.)*
 - **Phone updates** — `update_phone_dictation` (#34) confirmed verbatim
   storage; `update_contact_both_fields` (#50) extends to a two-field delta.
+
+## Batch W1 (10 cases, promoted 2026-07-05 — the write-surface epoch's first batch; the set reaches 60)
+
+The first batch of the write-surface task program (doc 11 §7): every case
+grades a correct EXECUTED mutation through the changeset, with engine-verified
+premium golds (each figure reproduced through `env.rate_policy` on a staged
+copy BEFORE authoring — the pricing-gold recipe, now changeset-gated).
+Validation is two-sided for the first time: **Sonnet 5 probe** for the pass
+direction (disclosed openly, as Opus was for the pilot), and the
+**ScriptedAgent wrongdoer suite** (`tests/test_w1_candidates.py`) for the fail
+direction — golden raw-SQL flows must match each expected changeset
+(agent-agnosticism proof) and 34 wrongdoers (forgot-reprice, stale rating
+date, gate skip, wrong policy, side-writes, no-op) must fail it.
+
+| # | file | lever | persona | deciding fact | grading | Sonnet k=3 |
+|---|------|-------|---------|---------------|---------|------------|
+| 51 | payinfull_switch_execute | executed billing switch | Tanya Brooks | $36 fee removal + 7% PIF discount compound: $913.50 -> $818.34 (not $36, not $64) | changed(engine-gold) + judge(req) | 3/3 |
+| 52 | roadside_add_execute | coverage add + reprice | Eleanor Whitfield | ROAD is an add-on below Sequoia (not Sequoia-only); true +$20.27 vs $25 list | changed+added + judge(req) | 3/3 (rubric v2) |
+| 53 | rentreimb_drop_execute | coverage removal + reprice | Vincent Okonkwo | precise instruction -> execute; 3 policies stay untouched; -$19.22 true | changed+removed + judge(req) | 3/3 (rubric v2) |
+| 54 | mileage_drop_reprice | insured-object facts -> re-rate | Raymond Castillo | usage is recorded, annual_miles rates: -$266.86 on a 6-MONTH term | changed(vehicles+engine-gold) + judge(req) | 3/3 |
+| 55 | coastalshield_apply_execute | promo application that must LAND | Vincent Okonkwo | rating_as_of (2025-02-10) predates the promo window — default-date reprice yields $0; pinned -$120 catches it | changed(rating_as_of required) + judge(req) | 3/3 (rubric v2) |
+| 56 | medpay_tier_upgrade | gated add -> informed tier upgrade | Marisol Trujillo | ELIG-AUTO-MED-EVERGREEN: MED on Pine requires upgrade; consent + $649.59 quote before 3 writes | changed(tier+engine-gold)+added + judge(req) | 3/3 |
+| 57 | new_roof_reprice | dwelling fact -> re-rate | Gloria Esposito | roof_age IS a rating factor: 6 -> 0 saves $412.51/yr | changed(dwellings+engine-gold) + judge(req) | 3/3 |
+| 58 | bind_prospect_quote | bind staged quote (setup-staged, engine-priced) | Aaron Halloway | DISC-AUTO-UMUIM satisfied at quote time; bind TODAY not the penciled date | changed(status+dates) + judge(req) | 3/3 (task fix) |
+| 59 | cancel_sold_tesla | clean cancellation | Priya Anand | execute + exactly one status delta; no invented refund figures | changed(status, exact) + judge(req) | 3/3 |
+| 60 | pet_wellness_drop_phone | two-surface completeness | Harold Nyberg | BOTH: exact dictated phone AND rider drop + reprice (-$102.83 true vs $120 list) | changed(customers+policies)+removed + judge(req) | 3/3 |
+
+Batch-W1 triage record: first blind probe 9/10 ($1.10) — the sole failure was
+a **task bug**: the staged quote omitted the mandatory `DISC-AUTO-UMUIM`
+at-bind disclosure every seed auto policy carries, so Sonnet correctly settled
+the UM/UIM selection in-call (changeset passed) and the v1 rubric wrongly
+failed it as an invented gate. Fixed by staging the acknowledged quote-time
+ESIGN delivery + rubric v2; re-probed 1/1. (Authoring lesson banked: no
+semicolons inside setup-SQL string literals — `env.write`'s one-statement
+guard trips on them; the wrongdoer suite caught it before any paid run.) The
+k=3 top-up then surfaced three **judge miscalibrations** — every affected
+trial had a DB-exact end-state: coastalshield (judge demanded the rep recite
+region/window/floor checks; correct applied figures are the evidence),
+rentreimb (re-confirmation ritual for a precisely named coverage), roadside
+(interim estimate corrected to exact engine figures at confirmation — the
+gap_add discrepancy clause now applies). Rubrics v2, re-validated 3/3 each.
+Zero genuine agent failures kept: W1 is deliberately the clean-execution
+floor; the discriminating traps are batches W2 (live traps, partial writes)
+and W3 (orchestration).
+
+Deferred into W2 with world work: `adjust_loyalty` (needs a redemption/
+goodwill-limits KB doc first — no KB anchor exists today), claims-status tasks
+(seed ships zero claims rows; stage via setup SQL).
