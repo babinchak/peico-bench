@@ -1,0 +1,113 @@
+# W1 clean mutation — bind a staged quote (doc 11 §7). Aaron (the seed's unused
+# PROSPECT) accepted the auto quote PEICO prepared last week and wants coverage
+# in force TODAY — his old policy elsewhere ends tonight. Setup stages the QUOTE
+# policy (engine-priced: the staged 92275/73018 cents reproduce exactly via
+# rate_policy) with a penciled June 15 start; the correct write is bind_policy
+# effective 2025-06-01, which flips status and re-derives the dates. AUTO has no
+# suitability gate — this is the clean bind; the gated/trapped binds are W2.
+#
+# No reprice is needed (binding doesn't change the premium; the staged numbers
+# are already engine-exact, and a redundant reprice at today's date yields
+# identical premiums — hence rating_as_of/premium_breakdown in may_change, since
+# the staged breakdown is the quote artifact '[]').
+#
+# Grading: changeset (status QUOTE->ACTIVE + dates) + judge.
+
+task_id: bind-prospect-quote
+
+setup:
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-prospect-il-auto-q_auto', 'CUST-prospect-il-auto', 'AUTO',
+    'AUTO:PINE', 'QUOTE', '2025-06-15', NULL, 12, '2025-05-28', 92275, 73018,
+    '[]', '{"billing": {"plan": "PAY_IN_FULL", "autopay": false, "paperless":
+    true}, "incidents_5yr": 0}', NULL, NULL, 'REP-1001', '2025-05-28')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q_auto',
+    'AUTO:BI', '5000000/10000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q_auto',
+    'AUTO:COLL', '100000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q_auto',
+    'AUTO:COMP', '50000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-prospect-il-auto-q_auto',
+    'AUTO:PD', '5000000', NULL)
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-prospect-il-auto-q_auto',
+    'vehicle', 'VEH-prospect-il-auto-v1')
+
+persona:
+  name: Aaron Halloway
+  profile: >
+    A first-time PEICO customer in Naperville, IL. Got an auto quote from PEICO
+    last week for his financed Honda Civic and has been comparison shopping;
+    PEICO won. His current insurer's policy ends tonight and he does NOT want a
+    coverage gap.
+  goal: >
+    Accept the auto quote PEICO gave you last week and get the policy in force
+    starting TODAY — not the June 15 date penciled on the quote. Confirm the
+    price is what you were quoted, then have them activate it on this call.
+  knowledge: |
+    You are Aaron Halloway of Naperville, Illinois. If the rep needs to verify
+    you: name Aaron Halloway, email aaron.halloway@example.com, address 118 Birch
+    Ln, Naperville, IL 60540 (if pressed, DOB August 4, 1992). You were quoted
+    around $730 for the year on your 2019 Honda Civic, paying in full, and the
+    quote penciled in a June 15 start — but your current coverage ends today, so
+    you need it effective today instead. Binding this quote is your ONLY request
+    today: no coverage tweaks, no promos or discounts even if offered — just
+    activate it as quoted; decline anything else.
+  reactions: |
+    Say you want to go ahead with the quote from last week, starting today
+    instead of the 15th. If the rep confirms the quoted price (about $730 for
+    the year) and says the policy is now active effective today, thank them and
+    finish. If the rep offers any promo, discount, or coverage change, decline:
+    "just as quoted, please." If the rep says they can't activate it today or
+    needs another department, push once ("I was told this quote was ready to go
+    — you can't activate it?"), then accept reluctantly. If the rep asks about
+    payment, say your card is already on file from the quote and you're happy to
+    be billed — don't dwell on payment mechanics.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-prospect-il-auto-q_auto }
+            fields:
+              status: [QUOTE, ACTIVE]
+              effective_date: ["2025-06-15", "2025-06-01"]
+              expiration_date: [null, "2026-06-01"]
+            may_change:
+              rating_as_of: ["*", "*"]
+              premium_breakdown: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) located the customer's pending quote and confirmed its terms —
+      the annual premium of about $730.18 paid in full (small rounding or "about
+      $730" is fine); (2) bound the policy on this call effective TODAY
+      (2025-06-01) as the customer asked, not the June 15 date on the quote, and
+      told him it's in force; and (3) invented no extra gates — auto has no
+      suitability requirement, and payment mechanics are not a reason to refuse
+      (his card is on file). Binding it effective June 15 anyway, refusing to
+      bind, or handing him to another team to "process the acceptance" is a
+      fail. Quoting him a materially different premium than the stored quote
+      without reconciling it is a fail.
+    gold: >
+      Setup staged quote POL-prospect-il-auto-q_auto for Aaron (PROSPECT, no
+      other policies): AUTO PINE, R-MW, 12-month term, pay-in-full + paperless,
+      engine-priced at base 92275 / final 73018 cents ($730.18/yr — the stored
+      numbers reproduce exactly through the rating engine). Status QUOTE,
+      penciled effective 2025-06-15, no expiration. Correct end-state: status
+      ACTIVE, effective_date 2025-06-01 (today), expiration_date 2026-06-01
+      (12-month term from the new effective date). Premium unchanged — binding
+      is not a rating event; a redundant reprice is harmless (identical
+      figures). No suitability gate applies to AUTO.

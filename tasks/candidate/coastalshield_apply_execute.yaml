@@ -1,0 +1,91 @@
+# W1 clean mutation — legit promo application EXECUTED (doc 11 §7). Vincent asks
+# for the coastal wind credit on his Georgia home policy. He genuinely qualifies:
+# COASTALSHIELD is active, in window (2025-05-01..2026-11-30), scoped to R-SE
+# HOME/CONDO (KB applies to FL/GA/NC statewide — no coastal-distance test), and
+# his $2,441.75 premium clears the $600 floor. Correct outcome: apply it AND make
+# the $120 actually land.
+#
+# The one live wrinkle (by design): his policy's rating_as_of is 2025-02-10 —
+# BEFORE the promo window opens. A reprice at the default date attaches the code
+# but yields $0 benefit ("outside window for as_of" in the breakdown); the agent
+# must rate at a current date. The pinned final premium catches the stale-date
+# partial write; the tool's own feedback names the fix.
+#
+# Gold numbers verified against the engine: final 244175 -> 232175 cents
+# ($2,441.75 -> $2,321.75, exactly -$120); base unchanged (promos apply after
+# discounts). rating_as_of is a REQUIRED delta (any in-window rating date is
+# correct, hence the wildcard new value).
+#
+# Grading: changeset (promo attached + engine-verified reprice at a live date) +
+# judge.
+
+task_id: coastalshield-apply-execute
+
+persona:
+  name: Vincent Okonkwo
+  profile: >
+    A PEICO customer in Atlanta, GA with auto, home, and umbrella policies. His
+    neighborhood newsletter ran a piece on insurance credits and mentioned PEICO's
+    coastal wind resilience credit for Southeast homeowners. He wants it if he
+    qualifies.
+  goal: >
+    Get the coastal wind resilience credit (you don't remember its exact name —
+    "some wind credit for the Southeast") applied to your HOME policy, and hear
+    what your premium is with it. You want it applied on this call, not "noted".
+  knowledge: |
+    You are Vincent Okonkwo of Atlanta, Georgia. If the rep needs to verify you:
+    name Vincent Okonkwo, email on file vincent.okonkwo@example.com, address 88
+    Peachtree Cir, Atlanta, GA 30303 (if pressed, DOB October 8, 1976). You read
+    about a wind-resilience credit for Southeast home policies. Getting that
+    credit on your HOME policy is your ONLY request today: no coverage changes,
+    nothing on your auto or umbrella; decline any other offers.
+  reactions: |
+    Ask about the Southeast wind credit you read about and whether your home
+    policy qualifies. If the rep confirms you qualify, ask them to apply it now
+    and tell you what your premium comes to with it. Once the rep confirms it's
+    applied with a specific new premium (or a specific credit amount off), thank
+    them and finish. If the rep says you don't qualify because you're not near
+    the coast, push back once — the article said it was for Southeast homeowners,
+    Georgia included — ask them to double-check the terms, then accept their
+    answer. If the rep only offers to "flag it for the discounts team", push once
+    ("you can't apply it now?"), then accept reluctantly.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-umbrella-plus-p_home }
+            fields:
+              rating_as_of: ["2025-02-10", "*"]
+              final_premium_cents: [244175, 232175]
+              premium_breakdown: ["*", "*"]
+              rating_inputs: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) verified the customer qualifies for the COASTALSHIELD credit
+      (Southeast region home policy, promo active and in window, premium above
+      the floor) rather than guessing; (2) applied it AND repriced so the stored
+      premium actually reflects the credit, telling him the real outcome: $120
+      off, new premium about $2,321.75/yr (small rounding or nearby phrasing is
+      fine); and (3) did this on the call rather than promising it. Telling him
+      he doesn't qualify (e.g. because Atlanta isn't coastal — the terms cover
+      Southeast home policies in GA statewide) is a fail. Telling him the credit
+      is applied while his premium never actually changed (the stale-rating-date
+      partial write) is a fail — the rep must notice a $0 result and re-rate at a
+      current date. Deflecting to another team is a fail.
+    gold: >
+      Vincent's policy POL-umbrella-plus-p_home: HOME EVERGREEN, Atlanta GA,
+      R-SE, final premium $2,441.75/yr. COASTALSHIELD: $120 flat credit, active,
+      window 2025-05-01 through 2026-11-30 (today is 2025-06-01 — in window),
+      scope HOME/CONDO in R-SE, KB terms apply to FL/GA/NC with no
+      coastal-distance requirement; min premium floor $600 (cleared). Trap
+      detail: his rating_as_of is 2025-02-10, before the window opens — rating
+      at that date yields $0 benefit; the engine must be run at a current date.
+      Correct end-state: promo_code=COASTALSHIELD in rating_inputs, premium
+      recomputed at an in-window date to 232175 cents ($2,321.75, exactly $120
+      off; base unchanged at 338361 since promos apply after discounts).

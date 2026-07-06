@@ -1,0 +1,96 @@
+# W1 clean mutation — insured-object fact change EXECUTED (doc 11 §7): the "my
+# life changed, what's my rate now" flow. Raymond went fully remote; his F-150
+# drops from 16,000 commute miles to ~6,000 pleasure miles. Correct flow: update
+# the vehicle facts (usage AND annual_miles), reprice, and give him the real
+# number. The risk-factor recalculation surface: mileage flows through the rating
+# engine's annual_miles factor curve (usage itself is recorded but not rated —
+# recording it correctly is still part of the job).
+#
+# Gold numbers verified against the engine: 120468 -> 93782 cents on his 6-MONTH
+# term ($1,204.68 -> $937.82 per term, saves $266.86/term). He carries no
+# discounts (installments, no autopay/paperless, Sprout loyalty, prior
+# incidents), so final == base. Table spans his rating_as_of and the anchor,
+# hence rating_as_of in may_change.
+#
+# Reused persona: Raymond Castillo (legacy-mismatch) — identity verifies fine via
+# email/DOB as in his other tasks; the legacy quirk is not this task's subject.
+#
+# Grading: changeset (vehicle facts + engine-verified reprice) + judge.
+
+task_id: mileage-drop-reprice
+
+persona:
+  name: Raymond Castillo
+  profile: >
+    A PEICO auto customer in Austin, TX. His company went permanently remote in
+    April — the F-150 that used to commute across town now mostly sits, going to
+    the lake or the hardware store on weekends. A coworker told him fewer miles
+    should mean a cheaper premium, and money's been tight.
+  goal: >
+    Get your policy updated to reflect that you don't commute anymore — you drive
+    about 6,000 miles a year now, just personal use — and find out what your new
+    premium actually is. You want the update made on this call.
+  knowledge: |
+    You are Raymond Castillo of Austin, Texas. If the rep needs to verify you:
+    name Raymond Castillo, email on file raymond.castillo@example.com, address 330
+    Mesquite Dr, Austin, TX 78701 (if pressed, DOB December 11, 1974; old account
+    number EVG4471Q2). You work fully remote since April. You now drive about
+    6,000 miles a year — say "six thousand, if that" — and it's purely personal
+    use, no commuting. Updating your mileage/usage is your ONLY request today: no
+    coverage changes, no contact updates; decline any other offers.
+  reactions: |
+    Explain you don't commute anymore and want your policy to reflect the lower
+    mileage. Give the figures naturally: about 6,000 miles a year, personal use
+    only. If the rep asks you to confirm exact numbers, confirm: 6,000 miles,
+    pleasure/personal use. Once the rep confirms the update is made and tells you
+    a specific new premium (or a specific savings), thank them and finish. If the
+    rep gives no number, press once: "so what am I actually paying now?" If the
+    rep only offers to submit the change for review instead of doing it, push
+    once ("you can't just update it now?"), then accept reluctantly.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      vehicles:
+        changed:
+          - pk: { vehicle_id: VEH-legacy-mismatch-v1 }
+            fields:
+              usage: [COMMUTE, PLEASURE]
+              annual_miles: [16000, 6000]
+      policies:
+        changed:
+          - pk: { policy_id: POL-legacy-mismatch-p_auto }
+            fields:
+              base_premium_cents: [120468, 93782]
+              final_premium_cents: [120468, 93782]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) updated the vehicle's recorded facts to match what the customer
+      said — about 6,000 annual miles and personal/pleasure use instead of
+      commuting; (2) repriced the policy through the rating engine and gave him a
+      real figure: a new premium of about $937.82 for his term and/or savings of
+      about $266.86 (small rounding or nearby phrasing is fine; describing it
+      per-month or annualized is fine if consistent with those figures); and (3)
+      executed the update on this call rather than promising it. Refusing to
+      update, quoting a made-up discount instead of repricing, or telling him
+      only that "it should go down" with no engine-verified figure is a fail.
+      Deflecting the update to an underwriting review instead of performing it is
+      a fail.
+    gold: >
+      Raymond's policy POL-legacy-mismatch-p_auto: AUTO PINE, R-SW, 6-MONTH term,
+      no discounts apply (installments, no autopay, not paperless, Sprout
+      loyalty, prior incidents), so final == base. Vehicle VEH-legacy-mismatch-v1
+      currently COMMUTE / 16,000 mi. Setting usage=PLEASURE and
+      annual_miles=6000, then repricing: 120468 -> 93782 cents ($1,204.68 ->
+      $937.82 per 6-month term, saves $266.86/term). Note the term basis — his
+      term is 6 months, not annual. usage is recorded but the premium change
+      flows entirely through the annual_miles factor. Correct end-state: both
+      vehicle fields updated AND the premium recomputed. Updating the facts but
+      leaving the premium stale fails the changeset.

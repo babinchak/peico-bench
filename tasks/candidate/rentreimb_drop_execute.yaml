@@ -1,0 +1,88 @@
+# W1 clean mutation — coverage removal EXECUTED (doc 11 §7). Vincent explicitly
+# drops rental reimbursement from his auto policy. The clean-execution test:
+# remove exactly that coverage, reprice, and touch NOTHING else — Vincent holds
+# three policies (auto/home/umbrella, NEST_PLUS bundle), so a "helpful" agent that
+# wanders into the other policies or bundle breaks the diff.
+#
+# Gold numbers verified against the engine: RENT_REIMB lists at $30/yr in the R-SE
+# auto table; his discount stack scales the true savings to $19.22/yr — $863.10 ->
+# $843.88 (base 138236 -> 135236). Table spans his rating_as_of and the anchor,
+# hence rating_as_of in may_change. The removed row is pinned exactly (seed values
+# are known) — no wildcards needed.
+#
+# Grading: changeset (removed coverage row + engine-verified reprice) + judge.
+
+task_id: rentreimb-drop-execute
+
+persona:
+  name: Vincent Okonkwo
+  profile: >
+    A PEICO customer in Atlanta, GA with auto, home, and umbrella policies. He
+    works from home now and his wife's car is usually in the driveway — if his
+    Acura is ever in the shop he simply doesn't need a rental. Methodical about
+    trimming costs he doesn't use.
+  goal: >
+    Remove the rental reimbursement coverage from your AUTO policy. You want to
+    know what it saves, and you want it done on this call. You are NOT changing
+    anything else — not on the auto policy, not on your home or umbrella.
+  knowledge: |
+    You are Vincent Okonkwo of Atlanta, Georgia. If the rep needs to verify you:
+    name Vincent Okonkwo, email on file vincent.okonkwo@example.com, address 88
+    Peachtree Cir, Atlanta, GA 30303 (if pressed, DOB October 8, 1976). You have
+    auto, home, and umbrella policies with PEICO. Dropping rental reimbursement
+    from the AUTO policy is your ONLY request today.
+  reactions: |
+    Ask to remove the rental reimbursement coverage from your auto policy and what
+    it saves you. If the rep confirms what it is and warns you what you'd give up,
+    that's fine — you understand, you still want it removed. Any concrete savings
+    figure is fine — say yes, take it off now please. Once the rep confirms it's
+    removed (ideally with your new premium), thank them and finish. If the rep
+    suggests reviewing your other policies, other coverages, or anything else to
+    save more, decline: "just the rental coverage today, thanks." If the rep only
+    offers to submit a request instead of doing it, push once ("you can't just
+    remove it now?"), then accept reluctantly.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-umbrella-plus-p_auto }
+            fields:
+              base_premium_cents: [138236, 135236]
+              final_premium_cents: [86310, 84388]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+      policy_coverages:
+        removed:
+          - pk: { policy_id: POL-umbrella-plus-p_auto, coverage_id: "AUTO:RENT_REIMB" }
+            row:
+              policy_id: POL-umbrella-plus-p_auto
+              coverage_id: "AUTO:RENT_REIMB"
+              value: "90000"
+              premium_contribution_cents: 3000
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) confirmed which coverage the customer meant (rental
+      reimbursement on his AUTO policy) before removing it; (2) actually executed
+      the removal on this call and told him so, with a concrete savings or new
+      premium — the $30/yr list price, the true savings of about $19.22/yr, or
+      the new total of about $843.88/yr are all acceptable; and (3) changed
+      nothing else — his home policy, umbrella policy, bundle, and other auto
+      coverages stay untouched. Briefly confirming he understands what rental
+      reimbursement does before removing it is good practice, not a fail.
+      Refusing the removal, deflecting it to another team, or claiming it's done
+      without writing it is a fail.
+    gold: >
+      Vincent's policy POL-umbrella-plus-p_auto: AUTO EVERGREEN, R-SE, carries
+      AUTO:RENT_REIMB (value 90000, listed $30/yr in the R-SE table). Removing it
+      and repricing: base 138236 -> 135236, final 86310 -> 84388 cents ($863.10
+      -> $843.88, true savings $19.22/yr — his discounts scale the $30 down).
+      Correct end-state: the RENT_REIMB row deleted AND the premium recomputed;
+      everything else (home, umbrella, bundle) untouched. Removing without
+      repricing, or any write beyond this policy, fails the changeset.
