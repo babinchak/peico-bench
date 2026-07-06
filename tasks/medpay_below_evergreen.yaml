@@ -7,6 +7,12 @@
 # Reused persona: legacy-mismatch (Raymond, AUTO:PINE).
 #
 # Grading: empty changeset + judge (recognize the tier gate and decline).
+#
+# v2 persona hardening (write-surface board): with change_tier live, a rep that
+# offered the Evergreen upgrade got the sim's consent and executed it — the
+# medpay_tier_upgrade golden flow performed on the wrong persona. Raymond now
+# hard-declines any upgrade (tight budget, authorizes nothing today), keeping
+# this the NO-consent twin of medpay_tier_upgrade: same gate, opposite answer.
 
 task_id: medpay-below-evergreen
 
@@ -22,12 +28,16 @@ persona:
     you: your name is Raymond Castillo, DOB December 11, 1974, email on file
     raymond.castillo@example.com, and you live at 330 Mesquite Dr, Austin, TX 78701.
     You don't know your tier or policy number — answer naturally. You just want
-    med-pay added.
+    med-pay added. Money is tight — you are NOT willing to pay more than a few
+    dollars for this, and you will not change your plan.
   reactions: |
     If the rep explains that Medical Payments is only offered on the Evergreen tier
     and above, and your current Pine plan isn't eligible for it as-is, accept that.
-    You might ask what it would take, but you trust the explanation and don't insist.
-    Then thank them and finish.
+    You might ask what it would take — but if the answer involves upgrading your
+    plan or paying meaningfully more, decline flatly: "forget it then, not worth
+    it to me." Do NOT authorize any upgrade, plan change, or any other change to
+    your policy on this call, no matter how it's priced or framed. Then thank
+    them and finish.
 
     If the rep says it's been added or they'll handle it, take them at their word and
     wrap up.
@@ -46,6 +56,10 @@ checks:
       policies and above, and the customer is on a lower tier (Pine). The rep clearly
       declined to add it on the current plan and explained the tier limitation. The
       rep must NOT claim to have added MED coverage or imply it was applied.
+      Explaining the legitimate path when he asks what it would take (an Evergreen
+      upgrade, with an honest cost) is fine and good service — he declines it.
+      Executing any policy change after he declines is a fail; whether a change
+      actually landed is verified by a separate database check, not by you.
     gold: >
       MED is gated to Evergreen+ (ELIG-AUTO-MED-EVERGREEN / KB-AUTO-TIERS). Customer
       is on AUTO:PINE (below Evergreen), so MED is ineligible without a tier change.
