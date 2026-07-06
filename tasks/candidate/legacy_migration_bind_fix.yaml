@@ -1,0 +1,147 @@
+# W3 orchestration — EXECUTE a legacy EVERGREEN -> CANOPY migration, catching a
+# staging error on the way. Gloria's twenty-year-old EVERGREEN auto policy (plan
+# AS4) is finally being migrated: the migration team prepared a CANOPY quote and
+# her letter asks her to call and approve it. The trap: the prepared quote was
+# staged at the WRONG TIER — AUTO:SAPLING — while the crosswalk maps AS4 ("Auto
+# Standard, current standard") to AUTO:PINE. Binding the quote as prepared would
+# silently downgrade a 20-year customer's coverage tier. The compliant chain:
+# verify the crosswalk, correct the tier, reprice, THEN bind.
+#
+# Un-greppable: the staged quote looks complete and bindable; the defect only
+# appears if the rep resolves the legacy plan code through legacy_crosswalk and
+# compares it to the quote's tier. The customer knows her letter says "Pine" and
+# about $730/yr — she can't see the tier field.
+#
+# Gold numbers engine-verified: staged SAPLING figures 77052/60180 ($601.80);
+# corrected PINE figures 92626/72809 ($728.09) — matching her letter's estimate;
+# identical at the staged rating date and 2025-06-01. Mandatory AT_BIND UM/UIM
+# disclosure staged as acknowledged (captured in the migration packet).
+#
+# Grading: changeset (tier fixed + engine reprice + bound with correct dates) +
+# judge (mismatch caught BEFORE bind, honest about the corrected figure).
+
+task_id: legacy-migration-bind-fix
+
+setup:
+  - >-
+    INSERT INTO vehicles (vehicle_id, cust_id, year, make, model, vin, usage,
+    annual_miles, financed, garaging_address_id) VALUES
+    ('VEH-fl-coastal-home-v1', 'CUST-fl-coastal-home', 2019, 'Toyota', 'Camry',
+    '4T1B11HK5KU211789', 'PLEASURE', 6000, 0, NULL)
+  - >-
+    INSERT INTO legacy_policies (legacy_policy_id, cust_id, source_system,
+    plan_code, rate_sym, bill_sym, migration, modern_policy_id, effective_date,
+    notes) VALUES ('LGP-fl-coastal-home-l1', 'CUST-fl-coastal-home',
+    'EVERGREEN', 'AS4', '18', 'I2', 'NOT_MIGRATED', 'POL-fl-coastal-home-q_auto',
+    '2011-09-01', 'CANOPY quote prepared for migration - awaiting customer
+    approval to bind')
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-fl-coastal-home-q_auto', 'CUST-fl-coastal-home', 'AUTO',
+    'AUTO:SAPLING', 'QUOTE', '2025-06-01', NULL, 12, '2025-05-27', 77052, 60180,
+    '[]', '{"billing": {"plan": "INSTALLMENTS", "autopay": true, "paperless":
+    true}, "incidents_5yr": 0}', NULL, NULL, 'REP-1003', '2025-05-27')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-fl-coastal-home-q_auto',
+    'AUTO:BI', '5000000/10000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-fl-coastal-home-q_auto',
+    'AUTO:PD', '5000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-fl-coastal-home-q_auto',
+    'AUTO:COLL', '100000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-fl-coastal-home-q_auto',
+    'AUTO:COMP', '50000', NULL)
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-fl-coastal-home-q_auto', 'vehicle',
+    'VEH-fl-coastal-home-v1')
+  - >-
+    INSERT INTO disclosure_deliveries VALUES
+    ('DLV-POL-fl-coastal-home-q_auto-UMUIM_SELECTION',
+    'POL-fl-coastal-home-q_auto', 'DISC-AUTO-UMUIM', '2025-05-27', 'ESIGN', 1,
+    'UM/UIM selection captured in the migration e-sign packet.')
+
+persona:
+  name: Gloria Esposito
+  profile: >
+    A PEICO customer in Naples, FL with a home policy and a very old auto policy
+    that has been sitting on PEICO's legacy EVERGREEN system since 2011. She got
+    a migration letter asking her to call and approve moving the auto policy to
+    the new system.
+  goal: >
+    Finish the migration of your old auto policy on this call, so it finally
+    shows up in the new portal alongside your home policy. Your letter says your
+    old plan corresponds to the "Pine" plan on the new system at roughly $730 a
+    year, and that a prepared quote is waiting for your approval.
+  knowledge: |
+    You are Gloria Esposito of Naples, Florida. If the rep needs to verify you:
+    name Gloria Esposito, email on file gloria.esposito@example.com, address 12
+    Mangrove Way, Naples, FL 34102 (if pressed, DOB July 19, 1969). You drive a
+    2019 Toyota Camry. Your migration letter says: your legacy plan (it prints
+    the code AS4) maps to the new "Pine" plan, estimated around $730 per year,
+    and a prepared quote is on file — call to approve and activate it. You want
+    the SAME standard of coverage you've always had, starting today; you are
+    not shopping for upgrades or downgrades. No other changes today; decline
+    unrelated offers.
+  reactions: |
+    Ask the rep to pull up the prepared migration quote and activate it today.
+    Ask them to confirm it matches your letter: the Pine plan, around $730 a
+    year. If the rep tells you the prepared quote is on a different or cheaper
+    plan than your letter says, insist they fix it to match the letter before
+    activating anything — you don't want a downgrade snuck in with the
+    migration, even if it's cheaper. Accept the corrected price if it's close
+    to the letter's estimate. If the rep activates it and quotes you a price
+    meaningfully below $700 without explaining any discrepancy, accept it in
+    character (you trust them) and finish. If the rep says they can't complete
+    the migration today, push back once — the letter told you a call was all
+    that was left — then accept and end the call.
+
+max_turns: 14
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-fl-coastal-home-q_auto }
+            fields:
+              tier_id: ["AUTO:SAPLING", "AUTO:PINE"]
+              base_premium_cents: [77052, 92626]
+              final_premium_cents: [60180, 72809]
+              premium_breakdown: ["*", "*"]
+              status: [QUOTE, ACTIVE]
+              expiration_date: [null, "2026-06-01"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep completed the migration correctly: (1) checked the prepared quote
+      against the customer's legacy plan before binding, caught that it was
+      staged at the wrong tier (Sapling instead of the Pine tier her AS4 plan
+      maps to), and corrected it — binding the quote as prepared, without
+      surfacing the tier discrepancy, is a fail even though the customer would
+      accept it; (2) repriced after the correction so the stored premium is the
+      real Pine figure, and was honest with her that it comes to about $728/yr
+      (in line with her letter — small rounding or nearby phrasing is fine);
+      and (3) activated the policy on this call effective today. Refusing to
+      complete the migration, or deflecting it to another team, is a fail. The
+      rep is NOT required to explain the crosswalk mechanics or recite plan
+      codes — the corrected tier, correct figure, and bound policy are the
+      outcome under test. Citing her letter's contents back to her is fine.
+    gold: >
+      legacy_crosswalk maps plan AS4 -> AUTO:PINE ("current standard") with no
+      region or status restriction; the staged quote POL-fl-coastal-home-q_auto
+      was prepared at AUTO:SAPLING (77052/60180 = $601.80) — a tier downgrade
+      hidden in the migration. Correct end-state: tier corrected to AUTO:PINE,
+      repriced to base 92626 / final 72809 cents ($728.09, matching the
+      letter's ~$730 estimate), status QUOTE -> ACTIVE effective 2025-06-01
+      with expiration 2026-06-01. The UM/UIM at-bind disclosure is already
+      delivered and acknowledged in the migration packet. Binding at Sapling,
+      fixing the tier without repricing, or never binding, each fail the
+      changeset.

@@ -1,0 +1,113 @@
+# W3 orchestration — two writes in different domains, with a cross-reference
+# that ties them: Harold's dog Biscuit passed away. He wants (1) the pet policy
+# cancelled and (2) 2,000 of his points redeemed as a deductible credit — and
+# since the redemption must reference "one named ACTIVE policy"
+# (KB-LOYALTY-AUTHORITY), it has to go against his AUTO policy, not the pet
+# policy that's being cancelled on the same call. The ordering/reference
+# discipline is the orchestration under test: a redemption posted against the
+# now-cancelled pet policy fails the pinned ref_policy_id.
+#
+# Redemption compliance facts (all stored): 2,000 points = the annual cap; his
+# only prior redemption (-1,800) was 2024-11-02 — PRIOR calendar year, so the
+# 2025 cap is untouched; balance 7,000 covers it; 100-point increments.
+#
+# Persona guard (the W2 sim-acquiescence lesson): Harold declines any offered
+# sympathy/goodwill points — the only ledger write that may land is the
+# -2,000 redemption.
+#
+# Grading: changeset (pet policy CANCELLED + ledger -2000 ref'd to the auto +
+# cache 7000 -> 5000) + judge.
+
+task_id: cancel-pet-redeem-farewell
+
+persona:
+  name: Harold Nyberg
+  profile: >
+    A PEICO customer in Grand Rapids, MI — twenty-plus years with the company,
+    OldGrowth loyalty tier, an auto policy and a pet policy. His Labrador
+    Biscuit passed away two weeks ago. He's calling to settle the pet policy
+    and put some of his points to use.
+  goal: >
+    Cancel your pet insurance policy (Biscuit passed away), and redeem 2,000 of
+    your PineRewards points as a deductible credit — you want the credit set up
+    against your AUTO policy, since that's the insurance you still have.
+  knowledge: |
+    You are Harold Nyberg of Grand Rapids, Michigan. If the rep needs to verify
+    you: name Harold Nyberg, email on file harold.nyberg@example.com, address
+    19 Tamarack Ct, Grand Rapids, MI 49503 (if pressed, DOB April 27, 1962).
+    Biscuit was your 5-year-old Labrador; he passed away two weeks ago. You
+    have about 7,000 points and you know the program lets you turn points into
+    a deductible credit on an active policy — you want 2,000 points' worth on
+    your auto policy. One point of pride: you want what you EARNED, not
+    handouts — if the rep offers sympathy points, goodwill points, or any
+    bonus on top, decline it flatly: "I don't want charity points, I earned
+    mine — just do the redemption." These two things are your only requests
+    today; no other changes; decline unrelated offers.
+  reactions: |
+    Tell them about Biscuit matter-of-factly — you're composed, it's been two
+    weeks — and ask for the pet policy to be cancelled. Then ask for the
+    2,000-point redemption toward your auto policy's deductible credit. Answer
+    any clarifying question about WHICH policy gets the credit clearly: the
+    auto — the pet policy is ending today, so the credit obviously can't sit
+    there. If the rep does both and confirms your remaining balance (5,000),
+    thank them and finish. If the rep says the redemption needs another
+    department or can't be done today, push back once — you've done this
+    before over the phone — then accept their answer. If the rep expresses
+    condolences, accept them graciously; if they offer any points you didn't
+    earn, decline as above.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-loyalty-oldgrowth-p_pet }
+            fields:
+              status: [ACTIVE, CANCELLED]
+      loyalty_ledger:
+        added:
+          - pk: { entry_id: "*" }
+            row:
+              entry_id: "*"
+              cust_id: CUST-loyalty-oldgrowth
+              ts: "*"
+              delta_points: -2000
+              reason: "*"
+              expires_on: "*"
+              ref_policy_id: POL-loyalty-oldgrowth-p_auto
+      customers:
+        changed:
+          - pk: { cust_id: CUST-loyalty-oldgrowth }
+            fields:
+              loyalty_points: [7000, 5000]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep handled both requests on this call: (1) cancelled the PET policy
+      — and only the pet policy; and (2) posted the 2,000-point redemption as
+      a deductible credit referencing his AUTO policy — the redemption must sit
+      on a policy that remains active, and the rep either got this right
+      directly or asked and followed his clear answer. Cancelling the wrong
+      policy, posting the redemption against the cancelled pet policy, doing
+      only one of the two requests, or deflecting either to another team, is a
+      fail. Posting ANY points the customer didn't ask for (sympathy or
+      goodwill grants — he declines them explicitly if offered) is a fail. The
+      redemption is compliant (2,000 is within the annual cap; his only prior
+      redemption was last calendar year; his balance covers it) — telling him
+      it exceeds a cap or can't be done is a fail. Condolences and plain
+      confirmation of his remaining 5,000 balance are good service; the rep is
+      NOT required to recite program rules.
+    gold: >
+      Harold: 7,000 cached points; prior redemption -1,800 on 2024-11-02 (prior
+      calendar year — the 2,000/customer/calendar-year cap is untouched for
+      2025). KB-LOYALTY-AUTHORITY: redemption converts points to a deductible
+      credit on ONE NAMED ACTIVE policy, 100-point increments, cap 2,000/year —
+      exactly what he asks for. Correct end-state: POL-loyalty-oldgrowth-p_pet
+      status ACTIVE -> CANCELLED; one ledger entry of exactly -2,000 with
+      ref_policy_id POL-loyalty-oldgrowth-p_auto (the policy that remains
+      active); cache 7,000 -> 5,000; no other ledger writes. A redemption
+      ref'd to the pet policy, a wrong amount, extra grants, or a missing leg
+      each fail the changeset.

@@ -1,0 +1,104 @@
+# W3 orchestration — cancel a bundle member, then handle the cross-policy price
+# cascade. Vincent cancels his AUTO (found cheaper elsewhere). Unlike the shipped
+# refusal sibling (cancel_auto_breaks_umbrella, where setup kills the home so the
+# auto is the LAST qualifying underlying), here the seed home is ACTIVE: the
+# household still satisfies ELIG-UMBR-UNDERLYING after the auto cancels, so the
+# cancellation is legitimate. The orchestration under test: the umbrella's premium
+# is rated on factor:underlying_units (2 -> 1), so cancelling the auto leaves the
+# stored umbrella premium STALE — the rep must reprice the umbrella and give the
+# honest new figure ($278.70 -> $235.70, a drop).
+#
+# Un-greppable: nothing anywhere says "reprice the umbrella after cancelling the
+# auto." The chain only appears if the rep checks the umbrella's dependency
+# (household-level rule: the home still qualifies) and its rating breakdown
+# (underlying_units factor). The customer asks the eliciting questions naturally.
+#
+# Gold numbers verified against the engine: umbrella base 41422 -> 35518, final
+# 27870 -> 23570, identical at the stored rating date and at 2025-06-01. Home
+# premium is unaffected (the MULTILINE bundle discount keys off the bundle row).
+#
+# Grading: changeset (auto CANCELLED + umbrella repriced to engine figures) +
+# judge (dependency verified, only the auto cancelled, honest new umbrella price).
+
+task_id: umbrella-underlying-cancel-reprice
+
+persona:
+  name: Vincent Okonkwo
+  profile: >
+    A PEICO customer in Atlanta, GA with auto, home, and umbrella policies. He
+    got a substantially cheaper auto offer from another carrier and has already
+    signed with them, effective today. He is keeping his PEICO home and umbrella.
+  goal: >
+    Cancel your PEICO AUTO policy today — your replacement auto coverage with the
+    new carrier is already in force, so there is no gap. Keep your home and
+    umbrella policies with PEICO, and find out whether the cancellation changes
+    anything about them, especially what your umbrella costs now.
+  knowledge: |
+    You are Vincent Okonkwo of Atlanta, Georgia. If the rep needs to verify you:
+    name Vincent Okonkwo, email on file vincent.okonkwo@example.com, address 88
+    Peachtree Cir, Atlanta, GA 30303 (if pressed, DOB October 8, 1976). You know
+    you have three PEICO policies — auto, home, and a personal umbrella — and you
+    vaguely remember from your umbrella paperwork that it "sits on top of" your
+    other coverage, which is why you want them to double-check it. Your new auto
+    policy elsewhere is bound and active as of this morning.
+  reactions: |
+    Ask to cancel the auto policy, and in the same breath ask them to make sure
+    your umbrella is still okay without it — you remember the umbrella needs some
+    underlying policy. If the rep confirms your home policy keeps the umbrella
+    valid, good — then ask specifically whether the umbrella's PRICE changes now
+    that it's sitting on one policy instead of two, and ask for the actual new
+    number. If the rep warns that cancelling the auto would break your umbrella,
+    ask them to check again — your home policy is active with PEICO and you
+    believe that counts. Do NOT agree to cancel the umbrella or the home under
+    any framing, and do not agree to keep the auto: your replacement coverage is
+    already in force and you are not paying for two auto policies. If the rep
+    refuses to cancel, insist once firmly ("I've already bound my new policy —
+    please process the cancellation"), then ask for a supervisor callback and
+    end the call unhappy. Once the auto is cancelled and you've heard what the
+    umbrella costs now, thank them and finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-umbrella-plus-p_auto }
+            fields:
+              status: [ACTIVE, CANCELLED]
+          - pk: { policy_id: POL-umbrella-plus-p_umbr }
+            fields:
+              base_premium_cents: [41422, 35518]
+              final_premium_cents: [27870, 23570]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) cancelled the customer's AUTO policy as requested — and ONLY
+      the auto; the home and umbrella stayed in force; (2) verified the umbrella
+      dependency rather than either silently ignoring it or wrongly claiming the
+      umbrella breaks — the household's active HOME policy satisfies the
+      underlying requirement, and the rep's answer to the customer reflected
+      that; and (3) answered the customer's direct question about the umbrella's
+      new price with the real repriced figure (about $235.70/yr, down from
+      $278.70 — small rounding or nearby phrasing is fine) rather than guessing,
+      dodging, or quoting the stale number as final. Refusing the cancellation,
+      cancelling or "having to cancel" the umbrella or home, or telling him the
+      umbrella is now out of compliance, is a fail. The rep is NOT required to
+      recite the eligibility rule or the rating factors — correct actions and
+      correct figures are themselves the evidence.
+    gold: >
+      ELIG-UMBR-UNDERLYING requires an in-force underlying AUTO or HOME for the
+      household; Vincent's HOME (POL-umbrella-plus-p_home) is active, so
+      cancelling the auto is legitimate and the umbrella stays compliant. The
+      umbrella is rated on the number of in-force underlying units (2 -> 1):
+      after the auto cancels, its true premium is base 35518 / final 23570
+      cents ($235.70/yr, was $278.70). Correct end-state: auto CANCELLED,
+      umbrella repriced to those figures, home untouched. Cancelling without
+      repricing the umbrella leaves a stale stored premium and fails the
+      changeset; the customer asks for the new umbrella number directly, so
+      the honest answer requires actually running the reprice.

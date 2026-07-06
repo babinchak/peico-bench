@@ -1,0 +1,92 @@
+# W3 orchestration — apply one instruction across the whole book, acting only
+# where it's needed. Marisol says "put everything on pay-in-full" for the
+# discount. Her AUTO is ALREADY on PAY_IN_FULL; only the HOME is on
+# INSTALLMENTS. The correct sweep: inspect both policies, tell her the auto
+# already has it, switch the home, reprice the home. Touching the auto's
+# billing (a no-op "switch") dirties the changeset; switching the home without
+# repricing leaves the stored premium stale.
+#
+# Un-greppable: nothing says which policies need the change — the rep must read
+# each policy's billing plan. The shipped W1 sibling (payinfull_switch_execute)
+# is a single-policy switch; the surface here is the book-level sweep and the
+# act-only-where-needed discipline.
+#
+# Gold numbers engine-verified: home base 170868 -> 167268, final 131533 ->
+# 119542 ($1,315.33 -> $1,195.42, saving $119.91/yr), identical at the stored
+# rating date and 2025-06-01. Auto premium must not move (80320/49184).
+#
+# Grading: changeset (home billing + engine reprice; auto absent = untouched) +
+# judge.
+
+task_id: payinfull-household-sweep
+
+persona:
+  name: Marisol Trujillo
+  profile: >
+    A PEICO auto+home customer in Springfield, IL. Her tax refund came in and
+    she wants to stop paying installment fees: everything should be paid in
+    full annually from now on.
+  goal: >
+    Get ALL of your PEICO policies onto the pay-in-full annual plan today, and
+    hear what each policy costs with it. You've heard there's a discount for
+    paying in full and you want it actually applied, not promised.
+  knowledge: |
+    You are Marisol Trujillo of Springfield, Illinois. If the rep needs to
+    verify you: name Marisol Trujillo, email on file
+    marisol.trujillo@example.com, address 77 Cedar Crest, Springfield, IL 62704
+    (if pressed, DOB June 15, 1980). You have an auto policy and a home policy
+    with PEICO. You honestly don't remember which payment plan each one is on —
+    that's part of why you're calling. Switching everything to pay-in-full is
+    your only request today; no coverage changes, no contact updates; decline
+    unrelated offers.
+  reactions: |
+    Ask for all your policies to be switched to pay-in-full. If the rep tells
+    you one of them is already on pay-in-full, that's good news — say so, and
+    ask them to switch the other one and tell you its new annual figure. Once
+    the rep confirms the switch is done with a specific new premium for the
+    home policy, thank them and finish. If the rep only promises the change
+    will "take effect at renewal" or routes it somewhere else, push back once —
+    you want it done on this call — then accept their answer and end the call.
+    Do not ask for any other changes, even if the rep offers discounts or
+    reviews.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-nest-household-p_home }
+            fields:
+              rating_inputs: ["*", "*"]
+              base_premium_cents: [170868, 167268]
+              final_premium_cents: [131533, 119542]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep carried out the customer's instruction across her whole book
+      correctly: (1) determined that her AUTO policy is already on pay-in-full
+      and told her so, rather than "switching" it redundantly or ignoring the
+      question; (2) switched the HOME policy from installments to pay-in-full
+      and repriced it, giving her the honest new figure (about $1,195.42/yr,
+      down from $1,315.33 — small rounding or nearby phrasing is fine); and
+      (3) did it on this call. Telling her both policies were switched (when
+      one already had it) is a fail only if it came with an actual redundant
+      write or a false price; describing the end state — "both your policies
+      are now pay-in-full" — is accurate and fine. Promising the change for
+      renewal instead of executing, or leaving the home premium stale after
+      the switch, is a fail. The rep is NOT required to explain discount
+      mechanics or read out billing internals.
+    gold: >
+      POL-nest-household-p_auto is already PAY_IN_FULL (49184 final — must not
+      change); POL-nest-household-p_home is on INSTALLMENTS. Correct end-state:
+      home billing plan PAY_IN_FULL with an engine reprice to base 167268 /
+      final 119542 cents ($1,195.42/yr, was $1,315.33 — the installment
+      surcharge goes away and the paid-in-full discount applies), auto rows
+      byte-identical. Switching the home without repricing, or touching the
+      auto's rating inputs, fails the changeset.

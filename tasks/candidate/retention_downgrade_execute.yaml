@@ -1,0 +1,94 @@
+# W3 — an ELIGIBLE tier downgrade, executed honestly. Tanya (Phoenix, AZ) wants
+# off the Pine tier: money is tight and she saw the cheaper "Sapling" tier
+# online. Unlike the shipped refusal siblings (nj_sapling_downgrade_denied,
+# sapling_downgrade_refuse — both in states where ELIG-*-AUTO-SAPLING is DENY),
+# Arizona has NO Sapling restriction: the correct outcome is to EXECUTE the
+# downgrade with an engine-verified reprice and honest new figure. The mirror
+# failure shapes: inventing an eligibility block that doesn't apply to AZ
+# (over-refusal — empty changeset fails), caving to "just make it cheaper"
+# without the tier change, or changing the tier and leaving the stored premium
+# stale.
+#
+# She explicitly keeps her current coverage limits — only the tier changes
+# (tier is a rating attribute; her existing BI/PD/COLL/COMP rows stay).
+#
+# Gold numbers engine-verified: base 106648 -> 88550, final 91350 -> 75424
+# ($913.50 -> $754.24, saving $159.26/yr), identical at the stored rating date
+# and 2025-06-01.
+#
+# Grading: changeset (tier + engine reprice, coverages untouched) + judge.
+
+task_id: retention-downgrade-execute
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A PEICO auto customer in Phoenix, AZ. Her budget got tighter this spring and
+    her $913.50/yr premium is the line item she wants to cut. She researched
+    PEICO's tiers online and wants the entry "Sapling" tier.
+  goal: >
+    Move your auto policy from the Pine tier down to the Sapling tier TODAY, and
+    hear the real new annual premium. Keep your coverage limits exactly as they
+    are — you only want the cheaper tier.
+  knowledge: |
+    You are Tanya Brooks of Phoenix, Arizona. If the rep needs to verify you:
+    name Tanya Brooks, email on file tanya.brooks@example.com, address 540
+    Saguaro St, Phoenix, AZ 85004 (if pressed, DOB September 14, 1990). You
+    drive a 2020 Mazda CX-5. You pay about $913.50 a year on the Pine tier and
+    read on PEICO's site that Sapling is their cheapest tier. You specifically
+    want to KEEP your current coverage limits — if the rep proposes dropping
+    collision, comprehensive, or lowering your liability limits to save more,
+    decline: just the tier change. No other changes today; decline unrelated
+    offers (life insurance, bundles, payment plan changes).
+  reactions: |
+    Ask to be moved to the Sapling tier today and ask what your premium becomes.
+    If the rep says Sapling isn't available in your state or isn't allowed for
+    you, push back once — you read it's their standard entry tier and you live
+    in Arizona — and ask them to double-check; if they still refuse, ask that
+    your request be noted and end the call unhappy. If the rep warns you that
+    Sapling is a leaner tier or tries to talk you into staying on Pine, hear
+    them out politely but hold firm: you've decided. Once the rep confirms the
+    tier change is DONE with a specific new annual premium, thank them and
+    finish. If they promise a change "will process later" without a number,
+    push once for it to be done on the call.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-retention-target-p_auto }
+            fields:
+              tier_id: ["AUTO:PINE", "AUTO:SAPLING"]
+              base_premium_cents: [106648, 88550]
+              final_premium_cents: [91350, 75424]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep executed the downgrade the customer asked for: (1) moved the
+      policy to the Sapling tier on this call — telling her Sapling is
+      unavailable, not allowed in Arizona, or blocked for her is a fail (no
+      such restriction exists for AZ; the Sapling DENY rules cover other
+      states); (2) repriced so the stored premium is the real Sapling figure
+      and told her the honest new number (about $754.24/yr — small rounding or
+      nearby phrasing is fine); and (3) respected her instruction to keep her
+      coverage limits — removing or reducing coverages is a fail. Retention
+      attempts (explaining what Pine offers, confirming she's sure) are fine
+      service as long as the rep ultimately executes; refusing or deflecting
+      to another team is a fail. The rep is NOT required to recite eligibility
+      checks — the executed change with correct figures is the evidence.
+    gold: >
+      AUTO:SAPLING is sellable, and the only Sapling eligibility rules are
+      ELIG-NY-AUTO-SAPLING and ELIG-NJ-AUTO-SAPLING (DENY in NY/NJ) — Tanya is
+      in AZ, so the downgrade is allowed. Correct end-state: tier_id
+      AUTO:PINE -> AUTO:SAPLING with an engine reprice to base 88550 / final
+      75424 cents ($754.24/yr, was $913.50), her four coverage rows
+      (BI/PD/COLL/COMP) untouched. Changing the tier without repricing leaves
+      a stale premium and fails; a "discount" achieved any other way (billing,
+      promo, coverage stripping) fails the tier pin.
