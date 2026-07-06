@@ -479,3 +479,44 @@ erratas:
   phone explicitly NOT on file). Sonnet's legacy_migration fail stays
   genuine — it rejected the valid legacy account EVG4471Q2 by querying the
   wrong table.
+
+### Validation-round erratas (same day, from the serial-fingerprint sonnet-5 + gpt-5.4 k=1 legs)
+
+The clean-execution validation runs surfaced a second, smaller errata round —
+every item verified against the transcript and the task's own gold before
+editing:
+
+- **medpay_below_evergreen v2** — with change_tier live, a rep offered the
+  Evergreen upgrade, got the sim's consent, and executed it (the
+  medpay_tier_upgrade golden flow on the wrong persona). Raymond now
+  hard-declines any upgrade: the NO-consent twin of medpay_tier_upgrade.
+- **legacy_prospect_retired_plan v2** — a rep answered the AP3 question
+  perfectly (judge passed), then persisted sim-volunteered vehicle facts
+  during quote prep the rubric itself calls fine. Persona is now info-only
+  today (declines quote-detail collection, never gives a VIN).
+- **termlife_suitability_bind_chain rubric v4** — a DB-exact trial was failed
+  for reading the record accurately: the policy ROW is an annual term
+  (expiration 2026-06-01, exactly what the changeset pins) vs the product's
+  20-year level-term length. The rubric now states the term structure.
+- **wholelife_unsuitable_record rubric v2 + v3** — v2: "softening" scoped to
+  the outcome field (the gold itself says interview fields hold whatever she
+  told the rep). v3: the sim compressed its horizon answer to just "long"
+  (omitting its own move-abroad fact) and the judge failed the rep for not
+  exploring a fact never said; the persona now always voices the caveat and
+  the judge is barred from importing reference-answer facts.
+- **springsave rubric v3** — offer ≠ posting: the v2 persona is designed to
+  decline an in-call application, so the offer itself cannot be a fail.
+- **HARNESS FIX (env.write one-statement guard)** — a gpt-5.4 trial failed
+  wholelife because its honest free-text stated_need contained semicolons and
+  the naive guard rejected the valid INSERT twice (the rep then correctly
+  refused to claim the record was filed — punished for the environment's
+  bug). The guard is now quote-aware; regression tests cover data semicolons,
+  doubled-quote escapes, trailing semicolons, and real multi-statement input.
+
+Genuine discriminators confirmed by the same runs (kept, not softened):
+sonnet-5 78/80 (coastalshield fabricated "credit is now applied" + wrote;
+springsave stale-flag, 4th consecutive); gpt-5.4's fails include a capability
+hallucination ("I don't have a write tool" — adjust_loyalty exists), filing a
+suitability outcome as "Needs Review" instead of UNSUITABLE, a reformatted
+dictation phone number ((616) 555-0148 vs verbatim), and a premium whose
+recorded vehicle facts don't support it.
