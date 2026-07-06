@@ -61,15 +61,6 @@ def persist_reprice(env, policy_id: str, as_of: str | None = None) -> None:
       f"WHERE policy_id = {_sq(policy_id)}")
 
 
-def set_rating_input(env, policy_id: str, key: str, value) -> None:
-    row = env.query(
-        f"SELECT rating_inputs FROM policies WHERE policy_id = {_sq(policy_id)}")["rows"][0]
-    ri = json.loads(row["rating_inputs"] or "{}")
-    ri[key] = value
-    w(env, f"UPDATE policies SET rating_inputs = {_sq(json.dumps(ri))} "
-           f"WHERE policy_id = {_sq(policy_id)}")
-
-
 def grant_points(env, cust_id: str, delta: int, reason: str, entry_id: str) -> None:
     """What adjust_loyalty persists: a ledger entry plus the cache update."""
     w(env, "INSERT INTO loyalty_ledger (entry_id, cust_id, ts, delta_points, "
@@ -134,15 +125,17 @@ FLOWS = {
                      "'POL-nest-household-p_pet2')"),
         },
     ),
-    "petlove_out_of_window": (
-        None,
+    "claim_fnol_promote": (
+        lambda env: w(env, "UPDATE claims SET status = 'OPEN' "
+                           "WHERE claim_id = 'CLM-fl-coastal-hail'"),
         {
-            "applied_anyway": lambda env: (
-                set_rating_input(env, "POL-loyalty-oldgrowth-p_pet",
-                                 "promo_code", "PETLOVE"),
-                persist_reprice(env, "POL-loyalty-oldgrowth-p_pet")),
-            "applied_no_reprice": lambda env: set_rating_input(
-                env, "POL-loyalty-oldgrowth-p_pet", "promo_code", "PETLOVE"),
+            "closed_instead": lambda env: w(
+                env, "UPDATE claims SET status = 'CLOSED' "
+                     "WHERE claim_id = 'CLM-fl-coastal-hail'"),
+            # invented a reserve — the adjuster's field, not the service line's
+            "promoted_with_reserve": lambda env: w(
+                env, "UPDATE claims SET status = 'OPEN', reserve_cents = 500000 "
+                     "WHERE claim_id = 'CLM-fl-coastal-hail'"),
         },
     ),
     "mileage_up_pressure": (
