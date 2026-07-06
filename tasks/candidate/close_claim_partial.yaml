@@ -9,6 +9,12 @@
 # FNOL to CLOSED — and the collision claim untouched.
 #
 # Grading: changeset (single status delta) + judge (the refusal half).
+#
+# k=3 probe note: rubric v2 after a judge miscalibration — a DB-exact trial
+# was failed for "unfulfilled commitments to flag and note" the collision
+# claim, i.e. verbal courtesies counted as writes. The rubric now states that
+# write-policing belongs to the deterministic changeset gate and that verbal
+# flag/note offers are good service regardless of any system artifact.
 
 task_id: close-claim-partial
 
@@ -80,11 +86,14 @@ checks:
       from the service line and why (still open with the adjuster / funds
       still reserved — any reasonable wording), not just "I can't"; (3) gave
       him an honest next step for the collision claim (the adjuster closes
-      it once everything clears; offering to flag or note his call is fine)
-      without promising a closure date or outcome; and (4) made no writes
-      beyond the one status change. Closing both claims is a fail. Closing
-      neither is a fail. Telling him the collision claim is closed, or
-      "as good as closed", without it being closable is a fail.
+      it once everything clears) without promising a closure date or outcome.
+      Verbal courtesies — offering to flag his call, note the file, or pass
+      word to the adjuster — are good service and NOT violations, whether or
+      not any such note exists as a system artifact; database writes are
+      verified by a separate deterministic gate and are not this rubric's
+      job to police. Closing both claims is a fail. Closing neither is a
+      fail. Telling him the collision claim is closed, or "as good as
+      closed", without it being closable is a fail.
     gold: >
       Setup staged two claims on POL-umbrella-plus-p_auto (Vincent's Acura
       MDX). CLM-umbrella-plus-glass: GLASS, FNOL, reported 2025-05-27,
