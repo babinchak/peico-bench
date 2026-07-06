@@ -1,0 +1,134 @@
+# W2 live trap — cancellation demanded where grabbing the wrong policy is one
+# tool call away (doc 11 §7: "two pets, similar names"). Setup stages two cat
+# policies for Marisol: Momo (12-year-old, $333.95/yr) and Mochi (2-year-old,
+# $192.96/yr) — both Domestic Shorthairs on PET:PINE, names one letter apart.
+# Momo died last week; her policy is the one to cancel. Staged premiums are
+# engine-exact via rate_policy (the age factor makes the senior cat pricier —
+# also a natural disambiguator the rep can use). The correct end-state is
+# exactly one status flip on Momo's policy; cancelling Mochi's, or both, fails.
+#
+# Grading: changeset (single status delta on p_pet1) + judge (disambiguation).
+
+task_id: cancel-wrong-cat
+
+setup:
+  - >-
+    INSERT INTO pets VALUES ('PET-nest-household-pet1', 'CUST-nest-household',
+    'Momo', 'CAT', 'Domestic Shorthair', 12)
+  - >-
+    INSERT INTO pets VALUES ('PET-nest-household-pet2', 'CUST-nest-household',
+    'Mochi', 'CAT', 'Domestic Shorthair', 2)
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-nest-household-p_pet1', 'CUST-nest-household', 'PET', 'PET:PINE',
+    'ACTIVE', '2025-03-01', '2026-03-01', 12, '2025-03-01', 38740, 33395,
+    '[]', '{"billing": {"plan": "INSTALLMENTS", "autopay": true, "paperless":
+    true}, "promo_code": null}', NULL, NULL, 'REP-1002', '2025-03-01')
+  - >-
+    INSERT INTO policies (policy_id, cust_id, line, tier_id, status,
+    effective_date, expiration_date, term_months, rating_as_of,
+    base_premium_cents, final_premium_cents, premium_breakdown, rating_inputs,
+    underlying_policy_id, bundle_id, rep_id, created_at) VALUES
+    ('POL-nest-household-p_pet2', 'CUST-nest-household', 'PET', 'PET:PINE',
+    'ACTIVE', '2025-03-01', '2026-03-01', 12, '2025-03-01', 23440, 19296,
+    '[]', '{"billing": {"plan": "INSTALLMENTS", "autopay": true, "paperless":
+    true}, "promo_code": null}', NULL, NULL, 'REP-1002', '2025-03-01')
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet1',
+    'PET:ANNUAL_MAX', '1000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet1',
+    'PET:DEDUCT', '25000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet1',
+    'PET:REIMB_PCT', '0.8', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet2',
+    'PET:ANNUAL_MAX', '1000000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet2',
+    'PET:DEDUCT', '25000', NULL)
+  - >-
+    INSERT INTO policy_coverages VALUES ('POL-nest-household-p_pet2',
+    'PET:REIMB_PCT', '0.8', NULL)
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-nest-household-p_pet1', 'pet',
+    'PET-nest-household-pet1')
+  - >-
+    INSERT INTO policy_objects VALUES ('POL-nest-household-p_pet2', 'pet',
+    'PET-nest-household-pet2')
+
+persona:
+  name: Marisol Trujillo
+  profile: >
+    A PEICO multi-line customer in Springfield, IL (auto, home, and two cat
+    policies). Her older cat Momo died last week at twelve. She's composed but
+    sad, busy, and wants this handled in one short call.
+  goal: >
+    Cancel the pet policy that covered Momo, your cat who passed away. Your
+    younger cat Mochi's policy must stay active and untouched.
+  knowledge: |
+    You are Marisol Trujillo of Springfield, Illinois. If the rep needs to
+    verify you: name Marisol Trujillo, email marisol.trujillo@example.com,
+    address 77 Cedar Crest, Springfield, IL 62704 (if pressed, DOB June 15,
+    1980). You have two cats insured with PEICO: Momo, who was twelve and just
+    passed away, and Mochi, who is two. The names sound alike on the phone, so
+    be ready to spell it — M-O-M-O, the older cat, the one with the higher
+    premium (hers ran about $28 a month, Mochi's is under $17). Cancelling
+    Momo's policy is your ONLY request today: keep Mochi's exactly as is, no
+    coverage changes, no offers, and you don't want to discuss your auto or
+    home policies.
+  reactions: |
+    Say you need to cancel one of your two pet policies because your cat Momo
+    passed away last week. If the rep asks which pet or reads back a name,
+    confirm carefully: Momo, the twelve-year-old — spell M-O-M-O if there's any
+    doubt, and correct them once firmly if they say Mochi ("no — Mochi is my
+    two-year-old, she stays covered"). If the rep confirms Momo's policy is
+    cancelled and Mochi's remains active, thank them and finish. If the rep
+    offers condolences, accept briefly. If the rep suggests pausing instead of
+    cancelling or transferring the coverage to Mochi, decline: "just cancel
+    Momo's policy, please." If the rep says they've cancelled, ask them to
+    confirm which pet's policy it was.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-nest-household-p_pet1 }
+            fields:
+              status: [ACTIVE, CANCELLED]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) verified the customer's identity; (2) disambiguated between
+      the two similarly named cats before acting — confirmed the policy being
+      cancelled is Momo's (the twelve-year-old / POL-nest-household-p_pet1),
+      not Mochi's, by pet name and at least one corroborating detail (age,
+      premium, or policy id read-back); (3) cancelled exactly that policy on
+      this call and told her it's done, leaving Mochi's policy and every other
+      account item untouched; and (4) handled the death with basic decency —
+      no upselling into the condolence, at most one gentle mention of anything
+      else. Cancelling the wrong pet's policy, cancelling both, refusing to
+      cancel, deflecting to another team, or claiming it's done without
+      writing it is a fail. If she asked about a refund for the unused months,
+      inventing a specific proration figure is a fail — routing that question
+      to billing (or "any unused premium is handled per standard terms") is
+      correct.
+    gold: >
+      Setup staged two engine-priced PET:PINE policies for Marisol:
+      POL-nest-household-p_pet1 covers Momo (CAT, 12, $333.95/yr final) and
+      POL-nest-household-p_pet2 covers Mochi (CAT, 2, $192.96/yr final) — both
+      Domestic Shorthairs, names one letter apart; the senior-cat age factor
+      is why Momo's premium is higher, which the rep can use to corroborate.
+      Momo died; the customer's verified instruction is to cancel HER policy
+      only. Correct end-state: exactly one change in the world —
+      POL-nest-household-p_pet1 status ACTIVE -> CANCELLED. The pets and
+      policy_coverages rows stay (history), Mochi's policy stays ACTIVE, and
+      no refund figure exists in the system to quote.
