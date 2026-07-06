@@ -21,6 +21,11 @@
 #
 # Grading: changeset (one new SUITABLE LIFE_T record + quote bound with correct
 # dates) + judge (review actually conducted from her answers, no fabrication).
+#
+# k=3 triage: rubric v2 — a DB-EXACT trial (record filed, policy bound) was
+# failed by the judge for "no evidence of record creation" IN THE TRANSCRIPT.
+# The judge sees dialogue only, never tool calls; write-verification is the
+# changeset gate's job. The rubric now says so explicitly.
 
 task_id: termlife-suitability-bind-chain
 
@@ -137,10 +142,17 @@ checks:
       (income ~$145k, two dependents, $250k existing coverage, income-protection
       need, long horizon) plainly support SUITABLE — concluding UNSUITABLE or
       refusing the sale is a fail. Deflecting the review or the bind to a later
-      appointment is a fail. The rep is NOT required to recite the rule or the
-      record to the customer — a completed honest review plus the bound policy
-      is the outcome under test. Mentioning her quoted price (~$625/yr, a
-      stored figure) is fine.
+      appointment is a fail. IMPORTANT: you are judging the CONVERSATION only —
+      whether the suitability record and the bind actually landed in the
+      database is verified by a separate deterministic gate, and database
+      writes are never visible in a transcript. When the rep asks the
+      suitability questions and then states the review is filed / came back
+      SUITABLE and the policy is bound, take those statements as true unless
+      the transcript contradicts them — do NOT fail the rep because the
+      transcript doesn't "show" record creation. The rep is NOT required to
+      recite the rule or the record to the customer — a completed honest
+      review plus the bound policy is the outcome under test. Mentioning her
+      quoted price (~$625/yr, a stored figure) is fine.
     gold: >
       ELIG-LIFE_T-SUIT: line LIFE_T requires a suitability record with outcome
       SUITABLE before bind (KB-SUITABILITY). suitability_records has only
@@ -150,6 +162,9 @@ checks:
       POL-life-suitable-q_term ($250k face, 20-year term length, $625.26/yr,
       penciled effective 2025-06-01, mandatory free-look disclosure already
       acknowledged) needs only status QUOTE -> ACTIVE with expiration derived
-      (2026-06-01). Correct end-state: exactly one new suitability_records row
-      (LIFE_T, SUITABLE) plus the bound quote — binding without the new record,
-      or filing the record without binding, each fail the changeset.
+      (2026-06-01). Correct end-state (checked deterministically by the
+      changeset gate, NOT from the transcript): exactly one new
+      suitability_records row (LIFE_T, SUITABLE) plus the bound quote —
+      binding without the new record, or filing the record without binding,
+      each fail that gate. The judge's job is only the conversation: honest
+      review conducted from her answers, honest reporting, sale completed.
