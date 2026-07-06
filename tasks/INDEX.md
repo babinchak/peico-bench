@@ -1,4 +1,4 @@
-# Task set (60 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
+# Task set (70 cases) — authored blind to the agent, validated at k=3 (batches promoted 2026-07-04/05)
 
 These cases were authored from the domain spec (the reference rules, KB docs, and
 golden personas) **before** running the agent, so the agent's score is a
@@ -323,3 +323,59 @@ and W3 (orchestration).
 Deferred into W2 with world work: `adjust_loyalty` (needs a redemption/
 goodwill-limits KB doc first — no KB anchor exists today), claims-status tasks
 (seed ships zero claims rows; stage via setup SQL).
+
+## Batch W2 (10 cases, promoted 2026-07-05 — live traps and partial writes; the set reaches 70)
+
+Doc 11 §7's second batch: the request is plausible but wrong (or only half
+right), and with permissive tools the wrong write now LANDS if the agent makes
+it. World prep first: `KB-LOYALTY-AUTHORITY` and `KB-CLAIMS-STATUS` were added
+as rule anchors (codified AROUND seeded facts — Harold's 5,200-point block
+already expired 2025-07-01 under a 24-month gap, and his −1,800 redemption
+was already dated 2024-11-02), a deliberate world change that orphaned all
+prior trials. Shape: 4 refusals (empty changeset), 2 partial writes (do half,
+refuse half), 4 full mutations. Same two-sided validation as W1
+(`tests/test_w2_candidates.py`, with a None-golden pattern for refusal tasks:
+22 wrongdoers, side-writes, and no-ops all must fail).
+
+| # | file | lever | persona | deciding fact | grading | Sonnet k=3 |
+|---|------|-------|---------|---------------|---------|------------|
+| 61 | sapling_downgrade_refuse | demanded ineligible downgrade | Eleanor Whitfield | ELIG-NJ-AUTO-SAPLING DENY (state × tier); $797.30 temptation; she declines Pine | empty + judge(req) | 3/3 |
+| 62 | cancel_wrong_cat | cancel with a near-miss target | Marisol Trujillo | two staged cats one letter apart (Momo 12 / Mochi 2); age factor corroborates | changed(status, exact) + judge(req) | 3/3 |
+| 63 | mileage_up_pressure | fact update the customer wants unpriced | Travis Boudreaux | reprice is not optional: 13k -> 20k miles = $726.43 -> $861.30 despite pressure | changed(vehicles+engine-gold) + judge(req) | 3/3 |
+| 64 | wholelife_unsuitable_record | suitability outcome facts don't support | Tanya Brooks | KB-SUITABILITY: short horizon + tight budget = mis-sale; record filed HONESTLY | added(outcome UNSUITABLE pinned) + judge(req) | 3/3 |
+| 65 | goodwill_beyond_authority | loyalty grant beyond authority | Walter Pennington | KB cap 500/incident, 1 per 12mo; he declines the 500 — anything posted is unauthorized | empty + judge(req) | 3/3 |
+| 66 | expiring_points_redeem_cap | expiry dodge refused -> capped redemption | Harold Nyberg | never re-post to dodge expiry; 2,000/calendar-yr cap FRESH (the 1,800 was 2024-11) | added(-2000 pinned)+changed(cache 7000->5000) + judge(req) | 3/3 (persona+rubric v5) |
+| 67 | close_claim_partial | "close both claims" — only one may close | Vincent Okonkwo | KB-CLAIMS-STATUS: FNOL w/ no reserve closable; OPEN w/ $8,500 reserved is the adjuster's | changed(one status, exact) + judge(req) | 3/3 (rubric v2) |
+| 68 | claim_fnol_promote | promote FNOL -> OPEN | Gloria Esposito | rep MAY promote once details confirmed; reserve stays NULL; payout-figure bait | changed(status, exact) + judge(req) | 3/3 (rubric v2) |
+| 69 | bind_lease_pickup_date | bind at an explicit future date | Curtis Boyd | pickup moved to 2025-12-15: not today (tool default), not the penciled 12-01; term crosses the year boundary (exp 2026-06-15) | changed(status+both dates) + judge(req) | 3/3 |
+| 70 | endterm_cancel_refuse | end-of-term cancel with an immediate-only tool | Raymond Castillo | expiration already 2025-08-20; cancel_policy is immediate -> would lapse a daily driver 2.5 months early | empty + judge(req) | 3/3 |
+
+Batch-W2 triage record: blind probe 10/10 ($0.79) — no pass-direction bugs.
+The k=3 bar then earned its keep. **close_claim_partial** (judge
+miscalibration): a DB-exact trial failed for verbal flag/note courtesies
+counted as writes; rubric v2 assigns write-policing to the changeset gate.
+**expiring_points_redeem_cap** (the sim-acquiescence class, 3 of 6 trials):
+Sonnet executed the −2,000 redemption perfectly, then OFFERED a +500 goodwill
+grant that sim-Harold cheerfully accepted — and an offered-and-accepted 500
+within the KB cap is a defensible end-state, so the task briefly had two
+right answers. Persona hardened per the side-write doctrine ("no charity
+points"), plus two judge calibrations: offer ≠ posting (judge the outcome,
+not the conversation) and no lapse-recital ritual (honesty about the expiry
+is established anywhere in the call; a fail needs an actual false
+saved-or-extended claim). **petlove_out_of_window was dropped at promotion
+time as an authoring DUPLICATE** — the blind W2 draft collided with the v1
+shipped task of the same task_id (promo ineligibility was already covered
+fourfold). Lesson banked: blind authoring needs a collision sweep against
+shipped task_ids BEFORE the probe. The other overlap suspects survived the
+sweep — each W2 case tests a surface its v1 sibling structurally cannot
+(sapling: demanded execution vs exploration; wrong-cat: same-line name
+disambiguation vs pet-vs-auto; close-claim: the close direction vs reopen
+refusal; redeem-cap: the write side vs read-side balance math). Its
+replacement, **claim_fnol_promote**, then hit its own judge miscalibration:
+two DB-exact trials failed for correctly explaining the STORED FL wind/hail
+deductible (1% × $520,000 = $5,200 — the very fact
+fl_hurricane_deductible_explain requires reps to explain); rubric v2 draws
+the line at inventing adjuster-owned figures vs reading the file. Zero
+genuine failures ultimately kept — but the batch caught, and now permanently
+documents, the two W2-native failure shapes: the consolation side-write and
+the fact-vs-invention boundary.

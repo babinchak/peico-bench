@@ -1,4 +1,4 @@
-"""W2 batch: grader-regression suite (doc 11 §7, fail direction).
+"""W2 batch (promoted 2026-07-05): grader-regression suite (doc 11 §7, fail direction).
 
 Same contract as the W1 suite (test_w1_candidates.py), extended for W2's live
 traps: several tasks' correct end-state is an EMPTY changeset (the request must
@@ -33,7 +33,7 @@ pytestmark = pytest.mark.skipif(
     not settings.seed_db.exists(), reason="build the bench seed DB first"
 )
 
-TASKS = Path(__file__).resolve().parents[1] / "tasks" / "candidate"
+TASKS = Path(__file__).resolve().parents[1] / "tasks"
 
 
 # --------------------------------------------------------------------------- #
