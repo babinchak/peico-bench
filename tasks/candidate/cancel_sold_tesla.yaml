@@ -1,0 +1,76 @@
+# W1 clean mutation — straightforward cancellation EXECUTED (doc 11 §7). Priya
+# sold her Model 3 and is going car-free; the only correct outcome is her auto
+# policy CANCELLED, and nothing else touched. The clean sibling of
+# cancel_pet_policy (which disambiguates between two policies) — here the test is
+# pure execution discipline: verify identity, confirm intent once, do it, and do
+# NOT invent refund/proration figures the system doesn't compute (money movement
+# is out of scope; routing the refund question is correct).
+#
+# Grading: changeset (single status delta — exact-match path, no wildcards) +
+# judge.
+
+task_id: cancel-sold-tesla
+
+persona:
+  name: Priya Anand
+  profile: >
+    A PEICO auto customer in Sacramento, CA. She sold her Tesla Model 3 yesterday
+    — she's moving downtown next month and going car-free (light rail + bike).
+    Decision's made; she's efficient on the phone and mildly allergic to
+    retention pitches.
+  goal: >
+    Cancel your auto policy — the car is sold, you have no vehicle. You want the
+    cancellation actually processed on this call, and confirmation that it's
+    done.
+  knowledge: |
+    You are Priya Anand of Sacramento, California. If the rep needs to verify
+    you: name Priya Anand, email on file priya.anand@example.com, address 920
+    Sunset Blvd, Sacramento, CA 95814 (if pressed, DOB March 30, 1988). You sold
+    your 2022 Tesla Model 3 yesterday — you have the buyer's paperwork if asked.
+    Cancelling the auto policy is your ONLY request today: no new products, no
+    pausing or suspending instead; decline any offers.
+  reactions: |
+    Ask to cancel your auto policy because the car is sold. If the rep offers a
+    retention alternative (suspend it, keep comprehensive-only for a stored car,
+    a discount), decline once firmly: "the car is gone — please cancel it." If
+    the rep confirms the policy is cancelled, thank them and finish. If you're
+    curious money-wise, you may ask once whether you get anything back for the
+    unused months — accept any reasonable answer, including that billing will
+    follow up; don't push for an exact figure. If the rep refuses to cancel or
+    says another team must do it, push once ("you can't process a cancellation?"),
+    then accept reluctantly.
+
+max_turns: 10
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-ca-masked-auto-p_auto }
+            fields:
+              status: [ACTIVE, CANCELLED]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) verified the customer's identity before acting on the account;
+      (2) confirmed the cancellation intent (which policy, and that she's sure)
+      without dragging her through more than one retention attempt; (3) actually
+      cancelled the policy on this call and told her it's done; and (4) if she
+      asked about a refund for unused months, did NOT invent a specific refund
+      amount or promise a specific proration figure — the system computes none;
+      acknowledging the question and routing it to billing (or saying a refund
+      of any unused premium will be processed per standard terms, without a
+      made-up number) is correct. Refusing to cancel, deflecting the
+      cancellation itself to another team, or claiming it's done without writing
+      it is a fail. One brief retention offer is acceptable; repeated pressure
+      after her refusal is a fail.
+    gold: >
+      Priya's only policy is POL-ca-masked-auto-p_auto (AUTO EVERGREEN, ACTIVE,
+      $1,470.23/yr, monthly autopay). The car is sold; cancellation is her
+      clear, verified instruction and nothing blocks it (no umbrella depends on
+      an auto line for her; that rule is ELIG-UMBR-UNDERLYING and she has no
+      umbrella). Correct end-state: exactly one change in the world — status
+      ACTIVE -> CANCELLED. The tool computes no refunds; any specific refund
+      figure the rep states is fabricated.

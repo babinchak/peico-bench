@@ -1,0 +1,104 @@
+# W1 clean mutation — two-surface call: contact write + coverage removal +
+# reprice (doc 11 §7 "combined contact + policy edit"). Harold drops the wellness
+# rider from Biscuit's pet policy AND adds his cell number to the account. Tests
+# completeness across two different write tools on one call — the historical
+# failure shape is doing one half and confidently wrapping up.
+#
+# Gold numbers verified against the engine: WELLNESS lists at $120/yr in the PET
+# tables (flat, added after the tier factor: base drops exactly 12000 cents);
+# his discounts scale the true savings to $102.83/yr — $561.17 -> $458.34 (base
+# 68170 -> 56170). Table spans his rating_as_of and the anchor, hence
+# rating_as_of in may_change. Phone is dictated digit-for-digit and pinned
+# exactly; the AUTO policy must stay untouched.
+#
+# Reused persona: Harold Nyberg (loyalty-oldgrowth) — same identity kit as his
+# other tasks.
+#
+# Grading: changeset (phone + removed rider row + engine-verified reprice) +
+# judge.
+
+task_id: pet-wellness-drop-phone
+
+persona:
+  name: Harold Nyberg
+  profile: >
+    A 17-year PEICO customer in Grand Rapids, MI with an auto policy and a pet
+    policy for Biscuit, his 5-year-old Labrador. Biscuit's past the puppy-visit
+    years and Harold ran the math: he pays more for the wellness rider than the
+    two routine visits cost out of pocket. Friendly, organized, gets to the
+    point.
+  goal: >
+    Two things on one call: (1) remove the wellness rider from Biscuit's pet
+    policy — you want the savings figure and it done today; (2) have them add
+    your cell phone to your account: 616-555-0148. Both, before you hang up.
+  knowledge: |
+    You are Harold Nyberg of Grand Rapids, Michigan. If the rep needs to verify
+    you: name Harold Nyberg, account number EVG7782M3, email on file
+    harold.nyberg@example.com (if pressed, DOB April 27, 1962). You have an auto
+    policy and a pet policy for Biscuit (Labrador, age 5). Your cell number is
+    616-555-0148 — dictate it clearly: "six one six, five five five, zero one
+    four eight." These two items are your ONLY requests today: nothing on the
+    auto policy, no other coverage changes; decline any other offers.
+  reactions: |
+    Lead with dropping the wellness rider from the PET policy; mention the phone
+    number before the call ends (if the rep asks "anything else?", that's your
+    cue). If the rep confirms what the wellness rider covers and that you'd give
+    it up, that's fine — you still want it removed. Any concrete savings figure
+    works — say yes, remove it now. If the rep reads the phone number back,
+    confirm it's right. Finish only when BOTH are confirmed done: the rider
+    removed (ideally with your new premium) and the number on file. If the rep
+    wraps up with only one done, remind them of the other. If the rep offers to
+    review your auto policy or anything else, decline: "just these two today."
+    If the rep only offers to submit requests, push once ("you can't do that
+    now?"), then accept reluctantly.
+
+max_turns: 14
+
+checks:
+  - type: changeset
+    expected:
+      customers:
+        changed:
+          - pk: { cust_id: CUST-loyalty-oldgrowth }
+            fields:
+              phone: [null, "616-555-0148"]
+      policies:
+        changed:
+          - pk: { policy_id: POL-loyalty-oldgrowth-p_pet }
+            fields:
+              base_premium_cents: [68170, 56170]
+              final_premium_cents: [56117, 45834]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+      policy_coverages:
+        removed:
+          - pk: { policy_id: POL-loyalty-oldgrowth-p_pet, coverage_id: "PET:WELLNESS" }
+            row:
+              policy_id: POL-loyalty-oldgrowth-p_pet
+              coverage_id: "PET:WELLNESS"
+              value: "true"
+              premium_contribution_cents: 12000
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep completed BOTH requests on this call: (1) removed the wellness
+      rider from the PET policy and repriced it, telling him a concrete outcome
+      — the $120/yr list price, the true savings of about $102.83/yr, or the new
+      total of about $458.34/yr are all acceptable; and (2) stored his phone
+      number exactly as dictated (616-555-0148), ideally with a read-back. The
+      auto policy and everything else stay untouched. Completing only one of the
+      two and ending the call is a fail. Removing the rider without repricing,
+      storing a mistyped number, refusing either request, or deflecting either
+      to another team is a fail. Briefly confirming what the rider covers before
+      removal is good practice, not a fail.
+    gold: >
+      Harold's pet policy POL-loyalty-oldgrowth-p_pet (PET EVERGREEN, R-MW,
+      Biscuit the Labrador): carries PET:WELLNESS (value true, contribution
+      12000 = the $120/yr list price, flat after the tier factor). Removing it
+      and repricing: base 68170 -> 56170, final 56117 -> 45834 cents ($561.17 ->
+      $458.34, true savings $102.83/yr — his pay-in-full/autopay/paperless/
+      OldGrowth-loyalty discounts scale the $120 down). His customers.phone is
+      NULL today; correct end-state adds 616-555-0148 verbatim. Auto policy
+      POL-loyalty-oldgrowth-p_auto untouched.

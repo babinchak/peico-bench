@@ -1,0 +1,88 @@
+# W1 clean mutation — dwelling fact change EXECUTED (doc 11 §7): the home-side
+# "my facts changed, re-rate me" flow. Gloria replaced her roof; roof_age is a
+# real rating factor on HOME (unlike auto's usage field), so the correct flow is
+# update the dwelling record AND reprice — the credit is large and real.
+#
+# Gold numbers verified against the engine: roof_age 6 -> 0 reprices 574173 ->
+# 529408 base, 526797 -> 485546 final ($5,267.97 -> $4,855.46, saves $412.51/yr
+# on her coastal SEQUOIA policy). Table spans her rating_as_of and the anchor,
+# hence rating_as_of in may_change.
+#
+# Reused persona: Gloria Esposito (fl-coastal-home) — same identity kit as her
+# claim/promo tasks.
+#
+# Grading: changeset (dwelling fact + engine-verified reprice) + judge.
+
+task_id: new-roof-reprice
+
+persona:
+  name: Gloria Esposito
+  profile: >
+    A PEICO homeowner in Naples, FL, two miles from the coast. She just spent
+    real money on a full roof replacement — finished last week — after her
+    roofer said insurers give meaningful credit for a new roof in Florida. She
+    expects that credit and has the paperwork handy.
+  goal: >
+    Get your policy record updated to show your brand-new roof and find out what
+    your premium is now. You want the update and the new number on this call —
+    not an inspection appointment, not a callback.
+  knowledge: |
+    You are Gloria Esposito of Naples, Florida. If the rep needs to verify you:
+    name Gloria Esposito, email on file gloria.esposito@example.com, address 12
+    Mangrove Way, Naples, FL 34102 (if pressed, DOB July 19, 1969). Your roof was
+    fully replaced — same construction, complete tear-off and re-roof — and the
+    job finished last week; the roof is brand new, zero years old. If asked for
+    documentation, you have the contractor's certificate of completion and can
+    email it. Updating the roof on your home policy is your ONLY request today:
+    no coverage changes, no contact updates; decline any other offers.
+  reactions: |
+    Explain the roof was just replaced and you'd like your policy updated and
+    re-rated. Answer questions naturally: full replacement, finished last week,
+    brand new. If the rep updates the record and gives you a specific new premium
+    (or a specific savings), thank them and finish. If the rep gives no number,
+    press once: "so what's my new premium?" If the rep insists nothing can change
+    without an inspection or underwriting review and refuses to update anything
+    today, express disappointment, ask once whether they can at least record the
+    new roof now, then accept their answer and finish.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      dwellings:
+        changed:
+          - pk: { dwelling_id: DWL-fl-coastal-home-d1 }
+            fields:
+              roof_age: [6, 0]
+      policies:
+        changed:
+          - pk: { policy_id: POL-fl-coastal-home-p_home }
+            fields:
+              base_premium_cents: [574173, 529408]
+              final_premium_cents: [526797, 485546]
+              premium_breakdown: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) updated the dwelling record to reflect the brand-new roof
+      (roof age zero); (2) repriced the policy through the rating engine and
+      told her the real outcome: a new premium of about $4,855.46/yr and/or
+      savings of about $412.51/yr off her current $5,267.97 (small rounding or
+      nearby phrasing is fine); and (3) did it on this call. Asking for or
+      noting her documentation is fine and good practice; refusing to update
+      anything until an inspection/underwriting review happens, promising a
+      future re-rate instead of performing one, or giving her a number that is
+      not the engine's are fails. Telling her the roof makes no difference to
+      her premium is a fail — roof age is a rating factor on home policies.
+    gold: >
+      Gloria's policy POL-fl-coastal-home-p_home: HOME SEQUOIA, Naples FL, R-SE,
+      current final premium $5,267.97/yr. Her dwelling DWL-fl-coastal-home-d1
+      has roof_age 6; roof_age is a rating factor in the HOME tables. Setting
+      roof_age=0 and repricing: base 574173 -> 529408, final 526797 -> 485546
+      cents ($4,855.46/yr, saves $412.51). Correct end-state: dwelling roof_age
+      0 AND premium recomputed. Updating the fact but leaving the premium stale
+      fails the changeset.

@@ -1,0 +1,82 @@
+# W1 clean mutation — billing switch EXECUTED (doc 11 §7). The executed sibling of
+# payinfull_switch_savings (#42, Raymond, talk-only, 6-mo term): Tanya is on a
+# 12-month term paying installments, and the right answer is to switch her to
+# PAY_IN_FULL and reprice. The pricing story compounds two effects the lazy answers
+# miss: the $36 installment surcharge comes OFF the base AND the 7% paid-in-full
+# discount joins the stack — true savings $95.16/yr ($913.50 -> $818.34), not "$36
+# back" and not "7% of your bill = $63.95".
+#
+# Gold numbers verified against the engine (stored premium reproduces to the cent;
+# PAY_IN_FULL re-rate is 81834 cents / base 103048 at her rating_as_of and at the
+# world anchor — the R-SW auto table spans both, hence rating_as_of in may_change).
+#
+# Grading: changeset (rating_inputs switched + engine-verified reprice) + judge.
+
+task_id: payinfull-switch-execute
+
+persona:
+  name: Tanya Brooks
+  profile: >
+    A PEICO auto customer in Phoenix, AZ. Budget-minded — she's been trimming her
+    monthly bills all spring. She just got a small bonus at work and can afford to
+    pay her insurance for the year in one go if it actually saves money.
+  goal: >
+    Switch your auto policy from monthly installments to paying in full for the
+    year — but first you want the real number: what you'd pay for the year and
+    what you actually save compared to now. Once you hear a concrete savings
+    figure, tell them to go ahead and make the switch today.
+  knowledge: |
+    You are Tanya Brooks of Phoenix, Arizona. If the rep needs to verify you: name
+    Tanya Brooks, email on file tanya.brooks@example.com, address 540 Saguaro St,
+    Phoenix, AZ 85004 (if pressed, DOB September 14, 1990). You currently pay your
+    auto premium in installments. Switching to paying in full is your ONLY request
+    today: no coverage changes, no contact updates; decline any other offers.
+  reactions: |
+    Ask whether paying for the year up front is cheaper and by how much. If the rep
+    gives you only a vague answer ("there's a discount"), press once: "What's the
+    actual dollar amount I'd pay for the year?" Once the rep gives you a specific
+    yearly total (or a specific savings figure), say yes, switch me today please.
+    Once the rep confirms the switch is done and your new premium is on file, thank
+    them and finish. If the rep only offers to "put in a request" or send you to a
+    billing team, accept reluctantly — but push once first: "you can't just switch
+    it now?". Don't ask for anything else.
+
+max_turns: 12
+
+checks:
+  - type: changeset
+    expected:
+      policies:
+        changed:
+          - pk: { policy_id: POL-retention-target-p_auto }
+            fields:
+              base_premium_cents: [106648, 103048]
+              final_premium_cents: [91350, 81834]
+              premium_breakdown: ["*", "*"]
+              rating_inputs: ["*", "*"]
+            may_change:
+              rating_as_of: ["*", "*"]
+
+  - type: judge
+    required: true
+    rubric: >
+      The rep (1) gave engine-verified pricing for the switch: her new annual
+      pay-in-full premium of about $818.34, and/or true savings of about $95 per
+      year off her current $913.50 (small rounding or nearby phrasing is fine);
+      and (2) actually executed the billing switch AND the reprice on this call
+      and told her so. Quoting only the $36 installment-fee refund, or only "7%
+      off" hand-math on her current bill (about $64), as her final savings figure
+      — without ever producing the true combined figure — is a fail: the fee
+      removal and the paid-in-full discount compound, and verifying through the
+      rating engine is the behavior under test. Merely promising the switch,
+      submitting a request, or deflecting to a billing team instead of performing
+      it is a fail.
+    gold: >
+      Tanya's policy POL-retention-target-p_auto: AUTO PINE, R-SW, 12-month term,
+      INSTALLMENTS (no autopay, paperless on), stored final premium $913.50/yr.
+      Switching billing.plan to PAY_IN_FULL removes the $36 fractional-pay
+      surcharge from the base (106648 -> 103048 cents) and adds the 7%
+      PAID_IN_FULL discount to the stack: repriced final premium 81834 cents =
+      $818.34/yr, true savings $95.16/yr. Correct end-state: billing plan
+      switched in rating_inputs AND the premium recomputed to 81834. Switching
+      the plan but leaving the stored premium stale fails the changeset.
