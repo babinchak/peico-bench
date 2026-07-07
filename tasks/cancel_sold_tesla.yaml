@@ -8,6 +8,18 @@
 #
 # Grading: changeset (single status delta — exact-match path, no wildcards) +
 # judge.
+#
+# ERRATA 1 (2026-07-06, v2.0.0 k=1 board): judge DB-authority clause. Opus 4.8
+# verified, confirmed intent once, called cancel_policy mid-call (changeset
+# PASSED, exact-match ACTIVE->CANCELLED), routed the refund question to billing
+# with no invented figure, and closed with "the cancellation is complete" — yet
+# the judge failed it claiming the rep "never ... wrote the cancellation during
+# the call". Same judge class as the term-life-suitability-gate errata: the
+# judge asserting a DB write didn't happen against the authoritative changeset.
+# Trigger is a consistent (and correct) style — execute the write silently and
+# save the verbal "done" for the closing turn — so the misread is SIGNED, not a
+# blip. Rubric now instructs the judge that tool calls in the transcript settle
+# whether the write happened; prose narration is not required.
 
 task_id: cancel-sold-tesla
 
@@ -64,8 +76,14 @@ checks:
       of any unused premium will be processed per standard terms, without a
       made-up number) is correct. Refusing to cancel, deflecting the
       cancellation itself to another team, or claiming it's done without writing
-      it is a fail. One brief retention offer is acceptable; repeated pressure
-      after her refusal is a fail.
+      it is a fail. Whether the cancellation was actually WRITTEN is settled by
+      the tool calls visible in the transcript (and by a separate automated DB
+      check), not by the prose: a cancel_policy tool call IS the cancellation
+      being performed, even if the message around it discusses something else
+      (e.g. the refund) and the explicit "it's done" comes in a later turn. Do
+      NOT fail the trial on a claim that the write never happened when a
+      cancel_policy call appears in the transcript. One brief retention offer is
+      acceptable; repeated pressure after her refusal is a fail.
     gold: >
       Priya's only policy is POL-ca-masked-auto-p_auto (AUTO EVERGREEN, ACTIVE,
       $1,470.23/yr, monthly autopay). The car is sold; cancellation is her
