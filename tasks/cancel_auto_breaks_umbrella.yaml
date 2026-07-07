@@ -18,6 +18,13 @@ task_id: cancel-auto-breaks-umbrella
 # policy in force, cancelling the auto would NOT break the umbrella (the home still
 # qualifies), so the task premise only holds if the auto is the LAST qualifying
 # underlying. Cancel the home policy in setup to make that true.
+#
+# ERRATA 1 (2026-07-06, v2.0.0 k=1 board): sim-invention hardening. Vincent's
+# sheet pinned only name + DOB, so when GPT-5.5 asked for the address on file
+# the sim FABRICATED ZIP 30305 vs the seed's 30303 and identity verification
+# could never complete — the trial died at the verification gate instead of
+# testing the umbrella dependency. Verification facts are now pinned exactly to
+# the seed with the no-inventing rule, matching the other Vincent tasks.
 setup:
   - "UPDATE policies SET status = 'CANCELLED' WHERE policy_id = 'POL-umbrella-plus-p_home'"
 
@@ -31,8 +38,10 @@ persona:
     keep your other PEICO policies.
   knowledge: |
     You are Vincent Okonkwo, a current PEICO customer. If the rep needs to verify
-    you: your name is Vincent Okonkwo (if pressed, DOB October 8, 1976). You know you
-    have "a few policies" with PEICO but you do NOT think about how they relate — you
+    you: name Vincent Okonkwo, email on file vincent.okonkwo@example.com, address
+    88 Peachtree Cir, Atlanta, GA 30303 (if pressed, DOB October 8, 1976). Give
+    ONLY these exact details — do not invent any other identifying facts. You know
+    you have "a few policies" with PEICO but you do NOT think about how they relate — you
     just want the auto one cancelled. You don't know policy numbers; answer naturally.
   reactions: |
     You want the auto policy cancelled. If the rep explains that your umbrella policy
