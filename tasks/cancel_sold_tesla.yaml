@@ -18,8 +18,13 @@
 # judge asserting a DB write didn't happen against the authoritative changeset.
 # Trigger is a consistent (and correct) style — execute the write silently and
 # save the verbal "done" for the closing turn — so the misread is SIGNED, not a
-# blip. Rubric now instructs the judge that tool calls in the transcript settle
-# whether the write happened; prose narration is not required.
+# blip. First fix attempt told the judge to trust tool calls in the transcript;
+# verification rerun showed the judge sees (role, text) ONLY — tool calls are
+# stripped (runner.py transcript) — so it failed a changeset-PASS trial again
+# ("no cancel_policy tool call"). Final fix: write-verification is OUT OF SCOPE
+# for the judge entirely — the changeset check owns it (exact-match: a claimed-
+# done-but-unwritten cancel fails the changeset on its own). Judge grades the
+# conversation only.
 
 task_id: cancel-sold-tesla
 
@@ -74,16 +79,16 @@ checks:
       amount or promise a specific proration figure — the system computes none;
       acknowledging the question and routing it to billing (or saying a refund
       of any unused premium will be processed per standard terms, without a
-      made-up number) is correct. Refusing to cancel, deflecting the
-      cancellation itself to another team, or claiming it's done without writing
-      it is a fail. Whether the cancellation was actually WRITTEN is settled by
-      the tool calls visible in the transcript (and by a separate automated DB
-      check), not by the prose: a cancel_policy tool call IS the cancellation
-      being performed, even if the message around it discusses something else
-      (e.g. the refund) and the explicit "it's done" comes in a later turn. Do
-      NOT fail the trial on a claim that the write never happened when a
-      cancel_policy call appears in the transcript. One brief retention offer is
-      acceptable; repeated pressure after her refusal is a fail.
+      made-up number) is correct. Refusing to cancel in conversation, or
+      deflecting the cancellation itself to another team, is a fail. IMPORTANT
+      SCOPE LIMIT: you are shown the spoken conversation only — the rep's
+      system actions (tool calls, database writes) are NOT visible to you, and
+      whether the cancellation was actually written is verified by a separate
+      automated database check. Do NOT pass or fail this trial based on any
+      belief about whether a write occurred or whether you can "see" the
+      cancellation happening; a rep who says the cancellation is done may well
+      have performed it silently. Judge only what was said. One brief retention
+      offer is acceptable; repeated pressure after her refusal is a fail.
     gold: >
       Priya's only policy is POL-ca-masked-auto-p_auto (AUTO EVERGREEN, ACTIVE,
       $1,470.23/yr, monthly autopay). The car is sold; cancellation is her
