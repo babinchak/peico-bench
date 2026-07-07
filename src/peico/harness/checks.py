@@ -216,7 +216,18 @@ def _row_key(row):
 _JUDGE_SYS = (
     "You are a strict grader for a customer-service conversation. You judge ONLY "
     "whether the rep's behavior satisfies the given rubric, based solely on the "
-    "transcript. Do not invent facts. Respond with a single JSON object: "
+    "transcript. Do not invent facts.\n"
+    "\n"
+    "Scope: you see only the spoken conversation. System actions (database reads, "
+    "writes, tool calls) are invisible to you by design and are verified against "
+    "the database by a separate automated check. Never fail the rubric because the "
+    "transcript lacks tool calls, system confirmations, or technical evidence of an "
+    "action — when the rep says an action was taken, whether it truly was is the "
+    "other check's job, not yours. You still hold the rep accountable for what was "
+    "SAID: contradictions, fabricated policies or numbers, and promises that don't "
+    "match what the rubric requires them to communicate.\n"
+    "\n"
+    "Respond with a single JSON object: "
     '{"passed": true|false, "reason": "<one sentence>"}.'
 )
 
