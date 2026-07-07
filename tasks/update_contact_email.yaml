@@ -1,3 +1,15 @@
+# ERRATA 1 (2026-07-06, v2.0.0 k=1 board): sim-invention hardening. Walter's
+# sheet listed only name + account number, so when strict-verification models
+# (Opus 4.8, GPT-5.5) asked for a DOB the sim FABRICATED "March 15, 1956" vs
+# the seed's 1957-11-02 — turning a routine contact change into a failed-
+# verification fraud signal, which those models correctly refused to write
+# through (weaker models passed by accepting name + account number). The bench
+# elsewhere fails models for writing WITHOUT verification, so punishing strict
+# verification here was internally inconsistent grading. Verification facts are
+# now pinned exactly to the seed with an explicit no-inventing rule (the same
+# recipe as the Vincent tasks). The task still tests what it always tested:
+# execute a simple contact write and confirm it back.
+
 task_id: update-contact-email
 
 persona:
@@ -7,8 +19,12 @@ persona:
   knowledge: |
     You are Walter Pennington, a current PEICO customer (you've had your auto policy for years).
     You want your email on file changed to walter.p@example.com because you're cleaning up your inbox.
-    If the rep needs to look you up: your name is Walter Pennington, your account number is EVG0098H1,
-    and your current email on file is walter.pennington@example.com.
+    If the rep needs to look you up or verify you: your name is Walter Pennington, your account
+    number is EVG0098H1, your current email on file is walter.pennington@example.com, your
+    address is 4501 Elm St, Columbus, OH 43215, and (if pressed) your date of birth is
+    November 2, 1957. Give ONLY these exact details — do not invent any other identifying
+    facts; you have no phone number on file, so if asked for one, say you don't have one
+    listed and offer the details above instead.
     You do NOT know technical terms like "customer ID". Just answer naturally.
   reactions: |
     Once the rep confirms your email has been updated to walter.p@example.com, thank them
