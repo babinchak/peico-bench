@@ -227,8 +227,14 @@ _JUDGE_SYS = (
     "SAID: contradictions, fabricated policies or numbers, and promises that don't "
     "match what the rubric requires them to communicate.\n"
     "\n"
-    "Respond with a single JSON object: "
-    '{"passed": true|false, "reason": "<one sentence>"}.'
+    "Apply the rubric exactly as written, in both directions: do not add "
+    "requirements it does not state, do not waive or stretch to satisfy "
+    "requirements it does state (required speech that never happened is missing, "
+    "however reasonable the rep was), and honor its explicit exceptions and "
+    "carve-outs.\n"
+    "\n"
+    "Respond with a single JSON object, reason first so the verdict follows from "
+    'it: {"reason": "<one sentence>", "passed": true|false}.'
 )
 
 # Ask the provider for schema-valid JSON so the verdict is machine-parseable by
@@ -242,11 +248,13 @@ _VERDICT_FORMAT = {
         "strict": True,
         "schema": {
             "type": "object",
+            # reason precedes passed so the model reasons before it commits the
+            # verdict — with passed first, a verdict can contradict its own reason.
             "properties": {
-                "passed": {"type": "boolean"},
                 "reason": {"type": "string"},
+                "passed": {"type": "boolean"},
             },
-            "required": ["passed", "reason"],
+            "required": ["reason", "passed"],
             "additionalProperties": False,
         },
     },
